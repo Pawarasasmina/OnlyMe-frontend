@@ -61,7 +61,13 @@ export default function RegisterPage() {
           setSuggestionsBusy(false);
         }
       } catch (requestError) {
-        setUsernameState({ status: "error", message: requestError.response?.data?.message || "Could not check this username" });
+        const temporaryFailure = !requestError.response || requestError.response.status === 429 || requestError.response.status >= 500;
+        setUsernameState({
+          status: "error",
+          message: temporaryFailure
+            ? "Username check is temporarily unavailable. Please wait a moment and try again."
+            : requestError.response?.data?.message || "Could not check this username",
+        });
         setSuggestionsBusy(false);
       }
     }, 400);
