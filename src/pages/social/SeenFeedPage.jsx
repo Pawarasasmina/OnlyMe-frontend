@@ -48,8 +48,9 @@ import { relativeTime } from "../../utils/relativeTime";
 import { isSeenOwner, normalizeId } from "../../utils/seenOwnership";
 import PurchaseWorldModal from "../../components/financial/PurchaseWorldModal";
 import WallReactionTray from "../../components/fanWeb/home/WallReactionTray";
+import { WALL_REACTION_SET } from "../../constants/wallReactionSet";
 
-const seenReactionOptions = [
+const seenReactionMetadata = [
   { key: "SEE_YOU", get label() { return __msg("discover.iSeeYou"); }, icon: "\uD83D\uDC41\uFE0F" },
   { key: "LOVE", get label() { return __msg("fanWeb.love"); }, icon: "\u2764\uFE0F" },
   { key: "FIRE", get label() { return __msg("fanWeb.fire"); }, icon: "\uD83D\uDD25" },
@@ -66,6 +67,7 @@ const seenReactionOptions = [
   { key: "HUNDRED", get label() { return __msg("social.oneHundred"); }, icon: "\uD83D\uDCAF" },
   { key: "SPARKLES", get label() { return __msg("social.sparkles"); }, icon: "\u2728" },
 ];
+const seenReactionOptions = seenReactionMetadata.map((item, index) => ({ ...item, icon: WALL_REACTION_SET[index] }));
 
 const reactionLabel = Object.fromEntries(seenReactionOptions.map((item) => [item.key, item.icon]));
 reactionLabel.INSIGHTFUL = "\uD83D\uDD25";
@@ -784,7 +786,7 @@ function CommentsPanel({ currentUser, engagementQuery, item, mutation, onClose, 
         <p>{String(comment.author?.id || "") === String(currentUser?.id || currentUser?._id || "") ? <b>{__msg("fanWeb.you")}</b> : <CommentAuthorIdentity author={comment.author} fallback={commentFirstName(comment.author, __msg("profile.fan"))} />}<MemberCommentBadge author={comment.author} noteOwner={item.creator} /><CommentReplyMention author={parentAuthor} replyingAuthor={comment.author} />{" "}{comment.text}</p>
         {comment.audio ? <VoiceMessageBubble audio={comment.audio} label={__msg("comments.voiceComment")} /> : null}
         <span><button aria-label={reacted ? "Remove reaction" : `React to ${comment.author?.name || __msg("social.comment")}`} aria-pressed={reacted} className={reacted ? "is-selected seen-comment-reaction" : "seen-comment-reaction"} disabled={commentReactionMutation.isPending} onContextMenu={(event) => event.preventDefault()} onPointerCancel={() => window.clearTimeout(reactionPressRef.current.timer)} onPointerDown={() => beginReactionPress(comment.id)} onPointerLeave={() => window.clearTimeout(reactionPressRef.current.timer)} onPointerUp={() => endReactionPress(comment)} type="button">{reacted && reactionLabel[currentSeenReactionKey(comment.viewerReaction)] ? <i aria-hidden="true" className="seen-comment-selected-reaction">{reactionLabel[currentSeenReactionKey(comment.viewerReaction)]}</i> : <FiHeart />}{formatCount(visibleReactionCount)}</button>{nested ? null : <button onClick={() => beginReply(comment)} type="button">{__msg("fan.reply")}</button>}{String(comment.author?.id || "") !== String(currentUser?.id || currentUser?._id || "") ? <button aria-label={__msg("system.WallCommentList.eab1801d81")} className={(reposted[comment.id] ?? comment.viewerReposted) ? "is-selected" : ""} disabled={repostCommentMutation.isPending} onClick={() => repostCommentMutation.mutate(comment)} type="button"><FiRepeat /></button> : null}</span>
-        {String(reactionCommentId) === String(comment.id) ? <div className="seen-comment-quick-reactions">{[["LOVE","❤️"],["STRONG","🙌"],["FIRE","🔥"],["CLAP","👏"],["SAD","😢"],["ADMIRE","😍"],["WOW","😮"],["LAUGH","😂"]].map(([reaction, emoji]) => <button aria-label={`React ${emoji}`} className={comment.viewerReaction === reaction ? "is-selected" : ""} key={reaction} onClick={() => { commentReactionMutation.mutate({ comment, reaction }); setReactionCommentId(null); }} type="button">{emoji}</button>)}</div> : null}
+        {String(reactionCommentId) === String(comment.id) ? <div className="seen-comment-quick-reactions">{seenReactionOptions.map((reaction) => <button aria-label={`React ${reaction.label}`} className={currentSeenReactionKey(comment.viewerReaction) === reaction.key ? "is-selected" : ""} key={reaction.key} onClick={() => { commentReactionMutation.mutate({ comment, reaction: reaction.key }); setReactionCommentId(null); }} type="button"><SeenReactionIcon reaction={reaction} /></button>)}</div> : null}
       </div>
     </SeenCommentActions>;
   };

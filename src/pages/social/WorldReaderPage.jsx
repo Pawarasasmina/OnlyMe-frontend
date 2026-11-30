@@ -2,6 +2,7 @@ import { getLocale as __uiLocale } from "../../i18n/runtime.js";
 import { systemMessage as __systemMessage } from "../../i18n/runtime.js";
 import { useLanguage as __useUiLanguage } from "../../hooks/useLanguage.js";
 import { msg as __msg } from "../../i18n/runtime.js";
+import { WALL_REACTION_SET } from "../../constants/wallReactionSet";
 import MemberCommentBadge from "../../components/comments/MemberCommentBadge";
 import { CommentAuthorIdentity } from "../../components/comments/CommentIdentity";
 import { useEffect, useMemo, useState, useRef } from "react";
@@ -1075,7 +1076,7 @@ async function copyToClipboard(value) {
   if (!copied) throw new Error(__msg("social.clipboardUnavailable"));
 }
 
-const SHARE_REACTIONS = ["💖", "😂", "🔥", "😍", "👏", "😮", "🙏", "🤝"];
+const SHARE_REACTIONS = WALL_REACTION_SET;
 function WorldSharePerson({ onToggle, person, selected }) {
   __useUiLanguage();
   const name = person.displayName || person.name || person.username || __msg("branding.atseen");

@@ -27,22 +27,10 @@ import { publicationService } from "../../services/publicationService";
 import { profileService } from "../../services/profileService";
 import { repostService } from "../../services/repostService";
 import { resolveMediaUrl } from "../../utils/media";
+import { WALL_REACTION_SET, WALL_SEEN_REACTION_KEYS } from "../../constants/wallReactionSet";
 
-const reactionEmoji = {
-  LIKE: "\uD83E\uDD1D",
-  LOVE: "\u2764\uFE0F",
-  FIRE: "\uD83D\uDD25",
-  CLAP: "\uD83D\uDC4F",
-  LAUGH: "\uD83D\uDE02",
-  SEE_YOU: "\uD83D\uDC41\uFE0F",
-  SAD: "\uD83E\uDD72",
-  PHONE: "\uD83D\uDCF1",
-  STRONG: "\uD83D\uDCAA",
-  ADMIRE: "\uD83D\uDE0D",
-  WOW: "\uD83D\uDE2E",
-  PRAY: "\uD83D\uDE4F",
-  INSIGHTFUL: "\uD83D\uDD25",
-};
+const reactionEmoji = Object.assign(Object.fromEntries(WALL_SEEN_REACTION_KEYS.map((key, index) => [key, WALL_REACTION_SET[index]])), { INSIGHTFUL: "🔥", PHONE: "📱" });
+const readerReactionOptions = WALL_SEEN_REACTION_KEYS.map((key, index) => ({ key, emoji: WALL_REACTION_SET[index] }));
 
 const DEFAULT_ENGAGEMENT = { reactionCount: 0, reactorPreviews: [], commentCount: 0, shareCount: 0, viewCount: 0, viewerReaction: null, viewerShared: false, viewerSaved: false, comments: [] };
 
@@ -258,7 +246,7 @@ function SeenCommentsSheet({ publicationId, onEngagementChange, comment, current
         <p>{String(item.author?.id || "") === String(currentUser?.id || currentUser?._id || "") ? <b>{__msg("fanWeb.you")}</b> : <CommentAuthorIdentity author={item.author} fallback={commentFirstName(item.author, __msg("profile.fan"))} />}<CommentReplyMention author={parentAuthor} replyingAuthor={item.author} />{" "}{item.text}</p>
         {item.audio ? <VoiceMessageBubble audio={item.audio} label={__msg("comments.voiceComment")} /> : null}
         <span><button aria-label={reacted ? "Remove reaction" : `React to ${item.author?.name || __msg("social.comment")}`} aria-pressed={reacted} className={reacted ? "is-selected seen-comment-reaction" : "seen-comment-reaction"} disabled={reactionPending} onContextMenu={(event) => event.preventDefault()} onPointerCancel={() => window.clearTimeout(reactionPressRef.current.timer)} onPointerDown={() => beginReactionPress(item.id)} onPointerLeave={() => window.clearTimeout(reactionPressRef.current.timer)} onPointerUp={() => endReactionPress(item)} type="button">{reacted && reactionEmoji[item.viewerReaction] ? <i aria-hidden="true" className="seen-comment-selected-reaction">{reactionEmoji[item.viewerReaction]}</i> : <FiHeart />}{formatCount(visibleReactionCount)}</button>{isReply ? null : <button onClick={() => setReplyTo(item)} type="button">{__msg("fan.reply")}</button>}{String(item.author?.id || "") !== String(currentUser?.id || currentUser?._id || "") ? <button aria-label={__msg("system.WallCommentList.eab1801d81")} className={(reposted[item.id] ?? item.viewerReposted) ? "is-selected" : ""} disabled={repostMutation.isPending} onClick={() => repostMutation.mutate(item)} type="button"><FiRepeat />{Number(repostCounts[item.id] ?? item.repostCount) > 0 ? <small>{formatCount(repostCounts[item.id] ?? item.repostCount)}</small> : null}</button> : null}</span>
-        {String(reactionCommentId) === String(item.id) ? <div className="seen-comment-quick-reactions">{[["LOVE","❤️"],["STRONG","🙌"],["FIRE","🔥"],["CLAP","👏"],["SAD","😢"],["ADMIRE","😍"],["WOW","😮"],["LAUGH","😂"]].map(([reaction, emoji]) => <button aria-label={`React ${emoji}`} className={item.viewerReaction === reaction ? "is-selected" : ""} key={reaction} onClick={() => { onReact(item, reaction); setReactionCommentId(null); }} type="button">{emoji}</button>)}</div> : null}
+        {String(reactionCommentId) === String(item.id) ? <div className="seen-comment-quick-reactions">{readerReactionOptions.map(({ key, emoji }) => <button aria-label={`React ${emoji}`} className={item.viewerReaction === key ? "is-selected" : ""} key={key} onClick={() => { onReact(item, key); setReactionCommentId(null); }} type="button">{emoji}</button>)}</div> : null}
       </div>
     </SeenCommentActions>;
   };

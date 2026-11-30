@@ -9,6 +9,7 @@ import { msg as __msg } from "../../../i18n/runtime.js";
 import { wallNoteStoryDraft } from "../../../utils/wallNoteStory";
 import { relativeTime as compactPostAge } from "../../../utils/relativeTime";
 import WallReactionTray from "./WallReactionTray";
+import { WALL_REACTION_SET } from "../../../constants/wallReactionSet";
 import { wallCloseLabels, wallClosedLabel } from "../../../utils/wallResolution";
 import { wallIsClosed } from "../../../utils/wallLifecycle";
 import { useWallLifecycleClock } from "../../../hooks/useWallLifecycleClock";
@@ -94,7 +95,7 @@ function wallReplyIntent(post) {
   return "";
 }
 
-const postReactionOptions = [
+const postReactionMetadata = [
   { key: "see_you", get label() { return __msg("discover.iSeeYou"); }, icon: "👁" },
   { key: "love", get label() { return __msg("fanWeb.love"); }, icon: "\u2764\uFE0F" },
   { key: "fire", get label() { return __msg("fanWeb.fire"); }, icon: "\uD83D\uDD25" },
@@ -111,6 +112,7 @@ const postReactionOptions = [
   { key: "hundred", get label() { return __msg("social.oneHundred"); }, icon: "\uD83D\uDCAF" },
   { key: "sparkles", get label() { return __msg("social.sparkles"); }, icon: "\u2728" },
 ];
+const postReactionOptions = postReactionMetadata.map((item, index) => ({ ...item, icon: WALL_REACTION_SET[index] }));
 
 function useWallSheetPosition(isOpen) {
   const [sheetPosition, setSheetPosition] = useState(undefined);
