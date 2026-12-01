@@ -831,6 +831,11 @@ export default function MessagesPage() {
       disappearAfterSeconds: deleted || message.disappearAfterSeconds == null ? null : message.disappearAfterSeconds,
     };
   }), [messagesQuery.data?.messages, user?.read_receipts]);
+  const conversationTimeline = useMemo(() => [
+    ...messages.map((message, messageIndex) => ({ id: `message:${message.id}`, kind: "message", createdAt: message.createdAt, message, messageIndex })),
+    ...conversationCalls.map((call) => ({ id: `call:${call.id}`, kind: "call", createdAt: call.createdAt, call })),
+  ].sort((left, right) => new Date(left.createdAt || 0) - new Date(right.createdAt || 0)), [messages, conversationCalls]);
+  const renderLegacyCallCards = false;
   const liveReplyMinutes = useMemo(() => {
     let awaitingSince = null;
     const samples = [];
@@ -2469,7 +2474,25 @@ export default function MessagesPage() {
             {messagesQuery.isLoading ? <p className="text-center text-sm text-atseen-muted">{__msg("fan.loadingMessages")}</p> : null}
             {messagesQuery.isError ? <div className="mx-auto max-w-sm text-center text-sm text-atseen-danger"><p>{__msg("fan.messagesCouldNotBeLoaded")}</p><button className="mt-3 rounded-full border border-atseen-danger/30 px-4 py-2 text-xs font-bold" onClick={() => messagesQuery.refetch()} type="button">{__msg("activity.retry")}</button></div> : null}
             {!messagesQuery.isLoading && !messagesQuery.isError && !messages.length ? <div className="mx-auto max-w-sm py-16 text-center"><FiMessageCircle className="mx-auto text-4xl text-atseen-blue" /><h2 className="mt-4 font-bold">{__msg("fan.startTheConversation")}</h2><p className="mt-2 text-sm text-atseen-muted">{__msg("fan.sendAMessageWhenYouAreReady")}</p></div> : null}
-            {messages.map((message, index) => {
+            {conversationTimeline.map((timelineItem) => {
+              if (timelineItem.kind === "call") {
+                const item = timelineItem.call;
+                const reschedulePending = Boolean(item.rescheduleRequestedBy);
+                const confirmed = !reschedulePending && (Boolean(item.scheduledFor) || ["RINGING", "ACTIVE", "COMPLETED"].includes(item.status));
+                const ended = ["DECLINED", "MISSED", "CANCELED", "FAILED"].includes(item.status);
+                const canSchedule = !ended && ((!item.scheduledFor && item.recipient?.id === myId) || (reschedulePending && item.rescheduleRequestedBy !== myId));
+                return <article className={`mx-auto mb-3 w-full rounded-[18px] border text-center ${confirmed ? "max-w-[214px] border-[#2c745b] bg-[#111923] px-[14px] py-[14px]" : ended ? "max-w-[214px] border-atseen-line bg-white/[0.02] px-4 py-4 opacity-70" : "max-w-[214px] border-atseen-blue/40 bg-atseen-blue/[0.035] px-4 py-4"}`} key={timelineItem.id}>
+                  <span className={`mx-auto grid h-10 w-10 place-items-center rounded-full text-[17px] ${confirmed ? "bg-[#193b39] text-[#59d89b]" : "bg-atseen-blue/15 text-atseen-blue"}`}><FiPhone /></span>
+                  <h3 className={`${confirmed ? "mt-[13px] text-[13px] leading-4" : "mt-3 text-sm"} font-black`}>{confirmed ? "Call confirmed ✦" : reschedulePending ? "Reschedule requested" : ended ? "Call unavailable" : "Call requested"}</h3>
+                  {item.topic ? <p className={`${confirmed ? "mt-[3px] text-[9px] leading-3 text-white" : "mt-1 text-[10px] text-white/75"} line-clamp-2 italic`}>“{item.topic}”</p> : null}
+                  {!confirmed ? <p className="mt-2 text-[9px] text-atseen-muted">{item.type === "VIDEO" ? "video" : "audio"} · <img alt={__msg("profile.coins")} className="inline-block h-[1em] w-[1em] shrink-0 object-contain align-[-0.12em]" src="/brand/goldcoin.png" />{item.priceStars} · {Math.round((item.durationLimitSeconds || 0) / 60)} {__msg("messages.min")}</p> : null}
+                  <p className={`${confirmed ? "mt-2 text-[8px] leading-[11px] text-[#7898bd]" : "mt-1 text-[8px] leading-3 text-atseen-dim"}`}>{confirmed ? <>{callScheduleLabel(item.scheduledFor)} · <span className="text-[#d2a43d]"><img alt={__msg("profile.coins")} className="inline-block h-[1em] w-[1em] shrink-0 object-contain align-[-0.12em]" src="/brand/goldcoin.png" />{item.priceStars}</span> {__msg("fan.reminder10MinBefore")}</> : reschedulePending ? "The other person can choose a new time within 24h" : ended ? "This request is no longer active" : "Coins held · answer within 24h"}</p>
+                  {confirmed ? <p className="mx-auto mt-2 max-w-[188px] text-[8px] leading-[11px] text-[#7895a5]">{__msg("fan.noShowByThemFullRefundOnceConnectedThe")} <button className="font-black text-[#73b9ff] hover:underline" disabled={schedulingCallId === item.id} onClick={async () => { setSchedulingCallId(item.id); setError(""); try { await callService.requestReschedule(item.id); await callHistoryQuery.refetch(); } catch (requestError) { setError(requestError.response?.data?.message || "Could not request a new time."); } finally { setSchedulingCallId(""); } }} type="button">{__msg("fan.reschedule")}</button></p> : null}
+                  {canSchedule ? <div className="mt-3 border-t border-white/10 pt-3"><input className="w-full rounded-lg border border-atseen-line bg-atseen-bg px-2 py-2 text-[10px] text-white" max={new Date(Date.now() + (24 * 60 * 60 * 1000)).toISOString().slice(0, 16)} min={new Date(Date.now() + (5 * 60 * 1000)).toISOString().slice(0, 16)} onChange={(event) => setCallScheduleDrafts((current) => ({ ...current, [item.id]: event.target.value }))} type="datetime-local" value={callScheduleDrafts[item.id] || ""} /><button className="mt-2 w-full rounded-full bg-atseen-blue px-3 py-2 text-[10px] font-black text-atseen-bg disabled:opacity-40" disabled={!callScheduleDrafts[item.id] || schedulingCallId === item.id} onClick={async () => { setSchedulingCallId(item.id); setError(""); try { await callService.schedulePaidCall(item.id, new Date(callScheduleDrafts[item.id]).toISOString()); await callHistoryQuery.refetch(); } catch (requestError) { setError(requestError.response?.data?.message || "Could not schedule this call."); } finally { setSchedulingCallId(""); } }} type="button">{schedulingCallId === item.id ? "Confirming…" : reschedulePending ? "Confirm new time" : "Confirm call time"}</button></div> : null}
+                </article>;
+              }
+              const message = timelineItem.message;
+              const index = timelineItem.messageIndex;
               const mine = message.senderId === myId;
               const deleted = Boolean(message.deletedAt || message.deletedForEveryone);
               const disappearing = !deleted && message.disappearAfterSeconds != null;
@@ -2533,7 +2556,7 @@ export default function MessagesPage() {
               </div>
               </Fragment>;
             })}
-            {conversationCalls.map((item) => {
+            {renderLegacyCallCards && conversationCalls.map((item) => {
               const reschedulePending = Boolean(item.rescheduleRequestedBy);
               const confirmed = !reschedulePending && (Boolean(item.scheduledFor) || ["RINGING", "ACTIVE", "COMPLETED"].includes(item.status));
               const ended = ["DECLINED", "MISSED", "CANCELED", "FAILED"].includes(item.status);
