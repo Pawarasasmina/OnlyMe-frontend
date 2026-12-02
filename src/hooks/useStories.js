@@ -183,7 +183,10 @@ export function useWallStories({ fallbackUser, location = "", viewerId } = {}, o
   return useQuery({
     queryKey: storyKeys.wall(viewerId || fallbackUser?.id || fallbackUser?._id, location),
     queryFn: () => storyService.getWallStories({ fallbackUser }),
-    retry: false,
+    // Stories are shared by Seen and Wall. Do not preserve a transient startup
+    // timeout as an empty strip for the rest of the navigation session.
+    retry: 1,
+    refetchOnMount: "always",
     ...options,
   });
 }

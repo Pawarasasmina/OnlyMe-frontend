@@ -56,7 +56,9 @@ export const publicationService = {
   deleteSeries: (seriesId) => axiosInstance.delete(`/publications/series/${encodeURIComponent(seriesId)}`),
   addSeenToSeries: (seriesId, seenId) => axiosInstance.post(`/publications/series/${encodeURIComponent(seriesId)}/seens/${encodeURIComponent(seenId)}`),
   removeSeenFromSeries: (seriesId, seenId) => axiosInstance.delete(`/publications/series/${encodeURIComponent(seriesId)}/seens/${encodeURIComponent(seenId)}`),
-  listPublishedSeens: (params) => axiosInstance.get("/publications/seen", { params }),
+  // Feed serialization includes chapters, signed media and engagement data.
+  // Keep its timeout independent from short interactive API requests.
+  listPublishedSeens: (params) => axiosInstance.get("/publications/seen", { params, timeout: 30000 }),
   getPublicPublication: (id, params) => axiosInstance.get(`/publications/${id}`, { params }),
   downloadSeenPdf: (id, params) => axiosInstance.get(`/publications/${id}/pdf`, { params, responseType: "blob", timeout: 30000 }),
   markWorldWalked: (id) => axiosInstance.post(`/publications/${id}/walked`),

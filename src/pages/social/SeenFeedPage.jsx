@@ -1498,7 +1498,10 @@ export default function SeenFeedPage() {
   const query = useInfiniteQuery({
     queryKey: feedKey,
     initialPageParam: 1,
-    queryFn: ({ pageParam }) => publicationService.listPublishedSeens({ limit: 30, tab, page: pageParam }).then((response) => response.data.data),
+    // The mobile feed renders one Seen at a time. A smaller first page avoids
+    // waiting for 30 fully serialized publications before showing content;
+    // infinite pagination continues loading the remainder below.
+    queryFn: ({ pageParam }) => publicationService.listPublishedSeens({ fast: 1, limit: 12, tab, page: pageParam }).then((response) => response.data.data),
     getNextPageParam: nextSeenFeedPage,
     // A public feed can recover after an expired optional session cookie is
     // discarded. Do not leave a previous 401 cached for the whole app visit.
