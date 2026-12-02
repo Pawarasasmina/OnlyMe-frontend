@@ -313,7 +313,7 @@ export const storyService = {
 
   getActiveStories: async () => {
     if (STORY_API_ENABLED) {
-      return axiosInstance.get("/stories/active", { timeout: 30000 }).then((response) => normalizeApiList(response.data));
+      return axiosInstance.get("/stories/active", { params: { fast: 1 }, timeout: 30000 }).then((response) => normalizeApiList(response.data));
     }
 
     requireMocks();
@@ -322,7 +322,7 @@ export const storyService = {
 
   getWallStories: async ({ fallbackUser } = {}) => {
     if (STORY_API_ENABLED) {
-      return axiosInstance.get("/stories/active", { timeout: 30000 }).then((response) => normalizeWallStories(response.data, fallbackUser));
+      return axiosInstance.get("/stories/active", { params: { fast: 1 }, timeout: 30000 }).then((response) => normalizeWallStories(response.data, fallbackUser));
     }
 
     requireMocks();
