@@ -40530,6 +40530,14 @@ video.seen-reader-media {
 }
 .seen-chapter-flow-progress button:disabled { opacity: 1; }
 .seen-chapter-flow-progress > span { color: rgba(255,255,255,.55); font-size: 9px; font-weight: 750; }
+.seen-chapter-flow-progress > aside { display:flex;align-items:center;gap:7px; }
+.seen-chapter-flow-progress > aside > span { color:rgba(255,255,255,.55);font-size:9px;font-weight:750;white-space:nowrap; }
+.seen-chapter-flow-progress .seen-chapter-editor-access { display:inline-flex;width:auto;height:22px;min-height:22px;align-items:center;gap:4px;border:1px solid rgba(255,255,255,.12);border-radius:999px;background:rgba(255,255,255,.025);padding:0 8px;color:rgba(255,255,255,.55);font-size:8.5px;font-weight:800;white-space:nowrap; }
+.seen-chapter-flow-progress .seen-chapter-editor-access svg { width:10px;height:10px; }
+.seen-chapter-flow-progress .seen-chapter-editor-access.is-world { border-color:rgba(156,203,255,.48);background:rgba(156,203,255,.11);color:#9ccbff; }
+.seen-chapter-flow-progress .seen-chapter-editor-access.is-preview { border-color:rgba(112,212,158,.48);background:rgba(112,212,158,.12);color:#70d49e; }
+.seen-chapter-flow-progress .seen-chapter-editor-access.is-locked { border-color:rgba(156,203,255,.35);background:rgba(156,203,255,.07);color:#9ccbff; }
+.seen-chapter-access-notice { position:absolute;z-index:55;top:70px;left:50%;margin:0;transform:translateX(-50%);border:1px solid rgba(255,255,255,.12);border-radius:999px;background:#181d25;padding:8px 14px;color:#fff;font-size:10px;font-weight:800;white-space:nowrap;box-shadow:0 8px 22px rgba(0,0,0,.4); }
 .seen-chapter-empty-state {
   display: flex;
   min-height: calc(100dvh - 175px);

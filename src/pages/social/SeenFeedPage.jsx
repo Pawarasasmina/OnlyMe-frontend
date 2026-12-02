@@ -643,7 +643,15 @@ function InlineChapterBlock({ block }) {
   if (type.includes("HIGHLIGHT") || type.includes("QUOTE")) return <blockquote>{block.text || block.label || ""}</blockquote>;
   const points = block.items || block.points || block.options;
   if (Array.isArray(points) && points.length) return <ul>{points.map((point, index) => <li key={point.id || index}>{point.text || point.label || String(point)}</li>)}</ul>;
+  if (block?.text && Array.isArray(block.metadata?.richTextRanges) && block.metadata.richTextRanges.length) return <RichTextParagraph block={block} />;
   return block?.text || block?.label ? <p>{block.text || block.label}</p> : null;
+}
+
+function RichTextParagraph({ block }) {
+  const text = String(block.text || "");
+  const ranges = block.metadata.richTextRanges;
+  const points = [...new Set([0, text.length, ...ranges.flatMap((range) => [range.start, range.end])])].sort((a, b) => a - b);
+  return <p>{points.slice(0, -1).map((start, index) => { const end = points[index + 1]; const style = ranges.filter((range) => range.start <= start && range.end >= end).reduce((combined, range) => ({ ...combined, ...(range.color ? { color: range.color } : {}), ...(range.backgroundColor ? { backgroundColor: range.backgroundColor } : {}), ...(range.bold ? { fontWeight: 800 } : {}), ...(range.italic ? { fontStyle: "italic" } : {}), ...(range.size === "SMALL" ? { fontSize: ".8em" } : range.size === "LARGE" ? { fontSize: "1.35em" } : {}) }), {}); return <span key={`${start}-${end}`} style={style}>{text.slice(start, end)}</span>; })}</p>;
 }
 
 function InlineSeenChapter({ chapter, chapterIndex, chapters, item, onJoinWorld, onOverview, onPurchase, onSelect, trackingEnabled = false }) {
@@ -1492,7 +1500,9 @@ export default function SeenFeedPage() {
     initialPageParam: 1,
     queryFn: ({ pageParam }) => publicationService.listPublishedSeens({ limit: 30, tab, page: pageParam }).then((response) => response.data.data),
     getNextPageParam: nextSeenFeedPage,
-    refetchOnMount: false,
+    // A public feed can recover after an expired optional session cookie is
+    // discarded. Do not leave a previous 401 cached for the whole app visit.
+    refetchOnMount: "always",
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,
     retry: 1,

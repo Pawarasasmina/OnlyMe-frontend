@@ -31,12 +31,18 @@ function ownUser(currentUser, user, viewer) {
 function StoriesRow({ currentUser }) {
   __useUiLanguage();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { loading: authLoading, user } = useAuth();
   const { showToast } = useFanToast();
   const canCreate = canCreateStory(user);
   const showStoryPublishing = canCreate;
   const viewerId = getUserId(user);
-  const storiesQuery = useWallStories({ fallbackUser: { ...currentUser, ...user }, viewerId });
+  // The cached profile is only a paint optimization. Wait for the HttpOnly
+  // cookie session probe before calling this protected endpoint, otherwise an
+  // expired cached session leaves Stories in an error state on Seen and Wall.
+  const storiesQuery = useWallStories(
+    { fallbackUser: { ...currentUser, ...user }, viewerId },
+    { enabled: !authLoading && Boolean(user) },
+  );
   const [creatorOpen, setCreatorOpen] = useState(false);
   const [seenStoryOpen, setSeenStoryOpen] = useState(false);
   const [viewer, setViewer] = useState({ groupId: null, index: 0 });
@@ -117,7 +123,7 @@ function StoriesRow({ currentUser }) {
     });
   };
 
-  if (storiesQuery.isLoading && !storiesQuery.data) {
+  if (authLoading || (storiesQuery.isLoading && !storiesQuery.data)) {
     return <StoryStripSkeleton />;
   }
 

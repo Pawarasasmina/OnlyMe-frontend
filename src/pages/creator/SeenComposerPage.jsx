@@ -218,6 +218,7 @@ export function chapterBlocksWithStory(chapter = {}, story = "") {
           order: storyBlock?.order ?? -1,
           text: trimmed,
           type: "TEXT",
+          ...(storyBlock?.metadata ? { metadata: storyBlock.metadata } : {}),
         },
       ]
     : preserved;
@@ -1007,7 +1008,7 @@ function SettingsRow({ Icon, label, onClick, toggle = false, value }) {
   );
 }
 
-export function SeenChapterEditor({ busy, chapter, error, flow = null, onAddBlocks, onAddPlace, onDone, onMediaUpload, onRemoveBlock, onReorderBlocks, onStoryChange, onTitleChange, onUpdateBlock, story, status }) {
+export function SeenChapterEditor({ busy, chapter, error, flow = null, onAddBlocks, onAddPlace, onDone, onMediaUpload, onRemoveBlock, onReorderBlocks, onStoryChange, onTitleChange, onTogglePaidAccess = null, onToggleWorldOnly = null, onUpdateBlock, story, status }) {
   __useUiLanguage();
   const flowEnabled = Boolean(flow);
   const pageRef = useRef(null);
@@ -1036,6 +1037,7 @@ export function SeenChapterEditor({ busy, chapter, error, flow = null, onAddBloc
   const [draggingBlockId, setDraggingBlockId] = useState("");
   const [editorHintVisible, setEditorHintVisible] = useState(true);
   const [textToolsOpen, setTextToolsOpen] = useState(false);
+  const [chapterAccessNotice, setChapterAccessNotice] = useState("");
   const [activeTextFormats, setActiveTextFormats] = useState({
     bold: false,
     fontSize: "",
@@ -1631,8 +1633,9 @@ export function SeenChapterEditor({ busy, chapter, error, flow = null, onAddBloc
 
       {flow ? <nav aria-label={__msg("creator.chapters")} className="seen-chapter-flow-progress" style={{ "--chapter-progress-count": flow.total }}>
         <div>{Array.from({ length: flow.total }, (_, index) => <button aria-label={__msg("creator.openChapter", { value0: index + 1 })} aria-current={index === flow.index ? "step" : undefined} className={index === flow.index ? "is-active" : index < flow.index ? "is-complete" : ""} disabled={busy} key={index} onClick={() => flow.onSelect?.(index)} type="button" />)}</div>
-        <span>{flow.index + 1}/{flow.total}</span>
+        <aside><span>{flow.index + 1}/{flow.total}</span>{onTogglePaidAccess ? <button aria-pressed={Boolean(chapter?.isPreview)} className={`seen-chapter-editor-access ${chapter?.isPreview ? "is-preview" : "is-locked"}`} disabled={busy} onClick={() => onTogglePaidAccess()} type="button">{chapter?.isPreview ? <FiEye /> : <FiLock />}{chapter?.isPreview ? "Preview · free" : "Locked"}</button> : onToggleWorldOnly ? <button aria-pressed={Boolean(chapter?.worldBonus)} className={`seen-chapter-editor-access ${chapter?.worldBonus ? "is-world" : ""}`} disabled={busy} onClick={() => { const nextWorldOnly = !chapter?.worldBonus; setChapterAccessNotice(nextWorldOnly ? "Only your World sees this chapter" : "Everyone can see this chapter"); window.setTimeout(() => setChapterAccessNotice(""), 2200); onToggleWorldOnly(); }} type="button">{chapter?.worldBonus ? <FiUsers /> : <FiGlobe />}{chapter?.worldBonus ? "World only" : __msg("onboarding.everyone")}</button> : null}</aside>
       </nav> : null}
+      {chapterAccessNotice ? <p className="seen-chapter-access-notice" role="status">{chapterAccessNotice}</p> : null}
 
       {textToolsOpen ? (
         <div
@@ -2819,10 +2822,10 @@ export default function SeenComposerPage() {
         blocks: (chapter.blocks || []).map((block) => ({ id: block.id, type: block.type, order: block.order, text: block.text || "", url: block.url || "", label: block.label || "", metadata: block.metadata || null, assetId: block.media?.assetId || "" })),
       });
       const savedChapters = new Map((publication.chapters || []).map((chapter) => [chapter.stableChapterId, chapter]));
-      for (const [chapterIndex, chapter] of (p.chapters || []).entries()) {
+      for (const chapter of p.chapters || []) {
         if (!chapter.stableChapterId) continue;
         const savedChapter = savedChapters.get(chapter.stableChapterId);
-        const expectedPreview = p.pricing?.mode !== "ONE_TIME" || chapterIndex === 0;
+        const expectedPreview = p.pricing?.mode !== "ONE_TIME" || Boolean(chapter.isPreview);
         const nextChapter = { ...chapter, isPreview: expectedPreview };
         if (savedChapter && comparableChapter(savedChapter) === comparableChapter(nextChapter)) continue;
         await api.updateChapter(publication.id, chapter.stableChapterId, {
@@ -3329,6 +3332,34 @@ export default function SeenComposerPage() {
     } catch (requestError) {
       setError(publicationError(requestError));
       if (requestError.response?.status === 409) await refresh(p.id).catch(() => {});
+    }
+  };
+
+  const togglePaidPreviewChapter = async (chapter) => {
+    if (!p.id || !chapter?.stableChapterId || p.pricing?.mode !== "ONE_TIME") return false;
+    if (chapter.isPreview && p.chapters.filter((item) => item.isPreview).length <= 1) {
+      setError("A Paid Seen must keep at least one free preview chapter.");
+      return false;
+    }
+    setError("");
+    setChapterStatus(chapter.isPreview ? "Locking chapter…" : "Making chapter a free preview…");
+    try {
+      const editingThisChapter = activeChapter?.stableChapterId === chapter.stableChapterId;
+      await api.updateChapter(p.id, chapter.stableChapterId, {
+        title: chapter.title || __msg("creator.chapterName"),
+        blocks: editingThisChapter ? chapterBlocksWithStory(chapter, chapterStory) : chapter.blocks || [],
+        isPreview: !chapter.isPreview,
+        worldBonus: false,
+        releaseMode: chapter.releaseMode || "IMMEDIATE",
+        statusVersion: p.statusVersion,
+      });
+      await refresh(p.id);
+      setChapterStatus(chapter.isPreview ? "Chapter locked" : "Free preview saved");
+      return true;
+    } catch (requestError) {
+      setError(publicationError(requestError));
+      if (requestError.response?.status === 409) await refresh(p.id).catch(() => {});
+      return false;
     }
   };
 
@@ -4000,6 +4031,8 @@ export default function SeenComposerPage() {
             setChapterStatus("Saving…");
           }}
           onTitleChange={(title) => changeChapterTitle(activeChapter.stableChapterId, title)}
+          onTogglePaidAccess={paidSeen ? () => togglePaidPreviewChapter(activeChapter) : null}
+          onToggleWorldOnly={!paidSeen ? () => toggleWorldBonusChapter(activeChapter) : null}
           onUpdateBlock={updateStructuredBlock}
           status={chapterStatus}
           story={chapterStory}
@@ -4022,7 +4055,7 @@ export default function SeenComposerPage() {
         <div className="seen-chapters-step-body">
           <p className="seen-chapters-step-intro">{__msg("system.SeenComposerPage.0e86f29853")}</p>
           <div className="seen-compose-chapters is-page-grid">
-            {p.chapters.map((chapter, index) => <div className="seen-compose-chapter is-page" key={chapter.stableChapterId || index}><span>{String(index + 1).padStart(2, "0")}</span><button aria-label={__msg("creator.removeChapter", { value0: index + 1 })} onClick={() => removeChapter(chapter)} type="button"><FiX /></button><button className="seen-compose-chapter-page-copy" onClick={() => openChapterEditor(chapter)} type="button"><strong>{chapter.title?.trim() || __msg("profile.chapter_7c635d", { value0: index + 1 })}{p.aiAssistance?.generated ? <FiEdit3 aria-label={__msg("system.SeenComposerPage.b5314a3f1e")} /> : null}</strong>{chapterStoryText(chapter) ? <small>{chapterStoryText(chapter)}</small> : null}</button><span className={`seen-chapter-access-toggle ${index === 0 ? "is-preview" : "is-locked"}`}>{index === 0 ? <FiEye /> : <FiLock />}{t(index === 0 ? __msg("admin.preview") : __msg("fanWeb.locked"))}</span></div>)}
+            {p.chapters.map((chapter, index) => <div className="seen-compose-chapter is-page" key={chapter.stableChapterId || index}><span>{String(index + 1).padStart(2, "0")}</span><button aria-label={__msg("creator.removeChapter", { value0: index + 1 })} onClick={() => removeChapter(chapter)} type="button"><FiX /></button><button className="seen-compose-chapter-page-copy" onClick={() => openChapterEditor(chapter)} type="button"><strong>{chapter.title?.trim() || __msg("profile.chapter_7c635d", { value0: index + 1 })}{p.aiAssistance?.generated ? <FiEdit3 aria-label={__msg("system.SeenComposerPage.b5314a3f1e")} /> : null}</strong>{chapterStoryText(chapter) ? <small>{chapterStoryText(chapter)}</small> : null}</button><button aria-pressed={Boolean(chapter.isPreview)} className={`seen-chapter-access-toggle ${chapter.isPreview ? "is-preview" : "is-locked"}`} disabled={chapterSaving} onClick={() => togglePaidPreviewChapter(chapter)} type="button">{chapter.isPreview ? <FiEye /> : <FiLock />}{t(chapter.isPreview ? __msg("admin.preview") : __msg("fanWeb.locked"))}</button></div>)}
             {p.chapters.length < maxChapters ? <button className="seen-compose-add-chapter is-page" disabled={chapterAdding} onClick={addChapter} type="button"><FiPlus /><span>{chapterAdding ? __msg("stories.adding") : __msg("profile.chapter_7c635d", { value0: p.chapters.length + 1 })}</span></button> : null}
           </div>
           <p className="seen-chapters-step-count">{p.chapters.length}/{maxChapters} {__msg("system.SeenComposerPage.57993d850f")}</p>
@@ -4158,7 +4191,7 @@ export default function SeenComposerPage() {
                 <strong>{chapter.title?.trim() || __msg("profile.chapter_7c635d", { value0: index + 1 })}{p.aiAssistance?.generated ? <FiEdit3 aria-label={__msg("system.SeenComposerPage.b5314a3f1e")} /> : null}</strong>
                 {chapterStoryText(chapter) ? <small>{chapterStoryText(chapter)}</small> : null}
               </button>
-              {paidSeen ? <span className={`seen-chapter-access-toggle ${index === 0 ? "is-preview" : "is-locked"}`}>{index === 0 ? <FiEye /> : <FiLock />}{t(index === 0 ? __msg("admin.preview") : __msg("fanWeb.locked"))}</span> : <button aria-pressed={Boolean(chapter.worldBonus)} className={`seen-world-bonus-toggle ${chapter.worldBonus ? "is-active" : ""}`} onClick={() => toggleWorldBonusChapter(chapter)} type="button"><FiUsers />{chapter.worldBonus ? __msg("system.SeenComposerPage.2cc90913ed") : __msg("system.SeenComposerPage.ed317f7ff0")}</button>}
+              {paidSeen ? <button aria-pressed={Boolean(chapter.isPreview)} className={`seen-chapter-access-toggle ${chapter.isPreview ? "is-preview" : "is-locked"}`} disabled={chapterSaving} onClick={() => togglePaidPreviewChapter(chapter)} type="button">{chapter.isPreview ? <FiEye /> : <FiLock />}{t(chapter.isPreview ? __msg("admin.preview") : __msg("fanWeb.locked"))}</button> : null}
             </div>
           ))}
           {p.chapters.length < maxChapters ? (
