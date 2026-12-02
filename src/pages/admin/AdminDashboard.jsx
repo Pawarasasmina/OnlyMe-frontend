@@ -10,14 +10,42 @@ import { adminService } from "../../services/adminService";
 import { adminOperationsService } from "../../services/adminOperationsService";
 import { useAuth } from "../../hooks/useAuth";
 
+const financeAreas = [
+  ["Money overview", "Revenue, ledger totals, balances, and reconciliation", "/admin/money-overview", FiBarChart2, "bg-emerald-50 text-emerald-700"],
+  ["Payout operations", "Review and manage creator payout activity", "/admin/payouts", FiCreditCard, "bg-blue-50 text-blue-700"],
+  ["Financial operations", "Open the platform financial operations workspace", "/admin/financial", FiUsers, "bg-violet-50 text-violet-700"],
+  ["User money history", "Inspect wallet and transaction history", "/admin/finance/users", FiFileText, "bg-orange-50 text-orange-700"],
+  ["World memberships", "Review membership payments and access", "/admin/world-memberships", FiShield, "bg-cyan-50 text-cyan-700"],
+  ["Bank reviews", "Review creator payout bank submissions", "/admin/bank-reviews", FiCheckCircle, "bg-amber-50 text-amber-700"],
+];
+
+function FinanceDashboard() {
+  return <div className="mx-auto max-w-7xl">
+    <header className="rounded-3xl border border-slate-200 bg-gradient-to-br from-white via-white to-emerald-50 p-7 shadow-sm">
+      <p className="text-xs font-black uppercase tracking-[.18em] text-emerald-600">Finance administration</p>
+      <h1 className="mt-2 text-3xl font-black text-slate-950">Finance dashboard</h1>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Open the financial tools assigned to your role. Detailed totals remain inside each financial area so this page does not request unrelated content or moderation data.</p>
+    </header>
+    <section className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {financeAreas.map(([label, detail, to, Icon, color]) => <Link className="group flex min-h-36 flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md" key={to} to={to}>
+        <span className={`grid h-11 w-11 place-items-center rounded-xl ${color}`}><Icon /></span>
+        <strong className="mt-4 text-base text-slate-950">{label}</strong>
+        <span className="mt-1 text-xs leading-5 text-slate-500">{detail}</span>
+        <FiArrowRight className="mt-auto self-end text-slate-300 transition group-hover:text-slate-700" data-ui-directional="true" />
+      </Link>)}
+    </section>
+  </div>;
+}
+
 function AdminDashboard() {
   __useUiLanguage();
   const { user } = useAuth();
   const financeOnly = user?.adminRole === "FINANCE";
-  const query = useQuery({ queryKey: ["admin", "dashboard"], queryFn: () => adminService.getDashboard().then((response) => response.data.data.stats) });
+  const query = useQuery({ queryKey: ["admin", "dashboard"], queryFn: () => adminService.getDashboard().then((response) => response.data.data.stats), enabled: !financeOnly });
   const operationsQuery = useQuery({ queryKey: ["admin", "operations-dashboard"], queryFn: () => adminOperationsService.dashboard().then((response) => response.data.data), enabled: !financeOnly });
-  if (query.isLoading || (!financeOnly && operationsQuery.isLoading)) return <div className="text-slate-600"><Loader label={__msg("admin.loadingAdminDashboard")} /></div>;
-  if (query.isError || (!financeOnly && operationsQuery.isError)) return <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{__msg("admin.unableToLoadDashboard")} <button className="font-bold underline" onClick={() => { query.refetch(); if (!financeOnly) operationsQuery.refetch(); }} type="button">{__msg("activity.retry")}</button></div>;
+  if (financeOnly) return <FinanceDashboard />;
+  if (query.isLoading || operationsQuery.isLoading) return <div className="text-slate-600"><Loader label={__msg("admin.loadingAdminDashboard")} /></div>;
+  if (query.isError || operationsQuery.isError) return <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{__msg("admin.unableToLoadDashboard")} <button className="font-bold underline" onClick={() => { query.refetch(); operationsQuery.refetch(); }} type="button">{__msg("activity.retry")}</button></div>;
 
   const stats = query.data;
   const operations = operationsQuery.data || { reports: {}, appeals: {} };
@@ -32,7 +60,7 @@ function AdminDashboard() {
     { label: "Urgent SLA", value: operations.reports.urgentWithin4Percent == null ? "—" : `${operations.reports.urgentWithin4Percent}%`, detail: "Resolved within 4 hours", icon: FiShield, color: "bg-red-50 text-red-600" },
     { label: "Standard SLA", value: operations.reports.standardWithin24Percent == null ? "—" : `${operations.reports.standardWithin24Percent}%`, detail: "Resolved within 24 hours", icon: FiCheckCircle, color: "bg-blue-50 text-blue-600" },
     { label: __msg("system.AdminDashboard.76e9f63035"), value: operations.appeals.open || 0, detail: __msg("admin.value0ReversedDecisions", { value0: operations.appeals.reversed || 0 }), icon: FiFileText, color: "bg-violet-50 text-violet-600" },
-  ].filter((_card, index) => !financeOnly || index < 4);
+  ];
 
   return <div className="mx-auto max-w-[1600px]">
     <div className="rounded-3xl border border-slate-200 bg-gradient-to-br from-white via-white to-orange-50/70 p-6 shadow-sm sm:p-8"><div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-orange-500">{__msg("stories.overview")}</p><h1 className="mt-1 text-2xl font-black tracking-tight sm:text-3xl">{__msg("admin.platformDashboard")}</h1><p className="mt-1 text-sm text-slate-500">Current operational totals, safety queues, account environments, and priority actions.</p></div><div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700"><FiCheckCircle /> Live database · all current accounts</div></div></div>
