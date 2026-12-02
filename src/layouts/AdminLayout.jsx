@@ -35,7 +35,17 @@ function AdminLayout() {
   const location = useLocation();
   const [open, setOpen] = useState(false);
   const adminRole = user?.adminRole || "MAIN_ADMIN";
-  const accessQuery = useQuery({ queryKey: ["admin", "my-access", adminRole], queryFn: () => adminService.getMyAccess().then((response) => response.data.data), staleTime: 30000 });
+  // Security enrollment is an account self-service route, not a role-granted
+  // admin feature. It must remain usable when 2FA is still required and when
+  // the role-policy request is unavailable; otherwise the layout hides the
+  // very screen needed to unlock the admin console.
+  const isAccountSelfServicePath = ["/admin/profile", "/admin/security"].includes(location.pathname);
+  const accessQuery = useQuery({
+    queryKey: ["admin", "my-access", adminRole],
+    queryFn: () => adminService.getMyAccess().then((response) => response.data.data),
+    enabled: !isAccountSelfServicePath,
+    staleTime: 30000,
+  });
   const accessErrorStatus = accessQuery.error?.response?.status;
   useEffect(() => { if (accessErrorStatus === 401) void logout(); }, [accessErrorStatus, logout]);
   const permissions = new Set(accessQuery.data?.permissions || []);
@@ -46,7 +56,7 @@ function AdminLayout() {
   const activeItem = visibleNavigation.flatMap((section) => section.links).find((item) => location.pathname === item.to || location.pathname.startsWith(`${item.to}/`));
   const currentPermission = permissionForPath(location.pathname);
   const denied = (isIdentityPath(location.pathname) && !identityAccess) || (adminRole !== "MAIN_ADMIN" && currentPermission && accessQuery.isSuccess && !permissions.has(currentPermission));
-  const accessUnavailable = adminRole !== "MAIN_ADMIN" && accessQuery.isError && accessErrorStatus !== 401;
+  const accessUnavailable = !isAccountSelfServicePath && adminRole !== "MAIN_ADMIN" && accessQuery.isError && accessErrorStatus !== 401;
 
   return (
     <AdminDialogProvider><div className="admin-shell min-h-screen bg-slate-100 text-slate-900">
@@ -70,7 +80,7 @@ function AdminLayout() {
           <div className="flex items-center gap-3"><button aria-label={__msg("layouts.openAdminNavigation")} className="rounded-lg border border-slate-200 p-2 text-slate-600 lg:hidden" onClick={() => setOpen(true)} type="button"><FiMenu /></button><div><p className="text-sm font-bold">{activeItem?.label || __msg("layouts.administration")}</p><p className="hidden text-xs text-slate-400 sm:block">{__msg("layouts.onlymeAdminConsole")}</p></div></div>
           <div className="flex items-center gap-3">{user?.adminReadOnly ? <span className="rounded-full bg-blue-50 px-3 py-1 text-[11px] font-black text-blue-700">READ-ONLY TEST</span> : null}<div className="hidden text-end sm:block"><p dir="auto" className="text-sm font-semibold">{user?.name}</p><p className="text-xs capitalize text-slate-400">{adminRole.replace("_", " ").toLowerCase()}</p></div><span className="grid h-9 w-9 overflow-hidden rounded-full bg-slate-900 text-sm font-bold text-white">{user?.avatar ? <img alt={user.name} className="h-full w-full object-cover" src={resolveMediaUrl(user.avatar)} /> : <span className="grid place-items-center">{user?.name?.slice(0, 1)}</span>}</span></div>
         </header>
-        <main className="admin-main relative min-h-[calc(100vh-4rem)] p-4 sm:p-6 xl:p-8"><CenterRefreshOverlay light />{accessQuery.isLoading ? <CenterRouteLoading light /> : accessUnavailable ? <section className="mx-auto mt-16 max-w-xl rounded-3xl border border-red-200 bg-white p-10 text-center shadow-sm"><FiAlertTriangle className="mx-auto text-4xl text-red-300" /><h1 className="mt-4 text-2xl font-black">Could not load role access</h1><p className="mt-2 text-sm leading-6 text-slate-500">Your permissions could not be checked. No access decision was made.</p><button className="mt-6 rounded-xl bg-slate-900 px-5 py-3 text-sm font-black text-white" onClick={() => accessQuery.refetch()} type="button">Try again</button></section> : denied ? <section className="mx-auto mt-16 max-w-xl rounded-3xl border border-slate-200 bg-white p-10 text-center shadow-sm"><FiShield className="mx-auto text-4xl text-slate-300" /><h1 className="mt-4 text-2xl font-black">Access not assigned</h1><p className="mt-2 text-sm leading-6 text-slate-500">Your role does not currently include this page. Ask a Main Admin to update the role access policy.</p>{visibleNavigation[0]?.links[0] ? <Link className="mt-6 inline-flex rounded-xl bg-slate-900 px-5 py-3 text-sm font-black text-white" to={visibleNavigation[0].links[0].to}>Open an available page</Link> : null}</section> : <Suspense fallback={<CenterRouteLoading light />}><Outlet /></Suspense>}</main>
+        <main className="admin-main relative min-h-[calc(100vh-4rem)] p-4 sm:p-6 xl:p-8"><CenterRefreshOverlay light />{!isAccountSelfServicePath && accessQuery.isLoading ? <CenterRouteLoading light /> : accessUnavailable ? <section className="mx-auto mt-16 max-w-xl rounded-3xl border border-red-200 bg-white p-10 text-center shadow-sm"><FiAlertTriangle className="mx-auto text-4xl text-red-300" /><h1 className="mt-4 text-2xl font-black">Could not load role access</h1><p className="mt-2 text-sm leading-6 text-slate-500">Your permissions could not be checked. No access decision was made.</p><button className="mt-6 rounded-xl bg-slate-900 px-5 py-3 text-sm font-black text-white" onClick={() => accessQuery.refetch()} type="button">Try again</button></section> : denied ? <section className="mx-auto mt-16 max-w-xl rounded-3xl border border-slate-200 bg-white p-10 text-center shadow-sm"><FiShield className="mx-auto text-4xl text-slate-300" /><h1 className="mt-4 text-2xl font-black">Access not assigned</h1><p className="mt-2 text-sm leading-6 text-slate-500">Your role does not currently include this page. Ask a Main Admin to update the role access policy.</p>{visibleNavigation[0]?.links[0] ? <Link className="mt-6 inline-flex rounded-xl bg-slate-900 px-5 py-3 text-sm font-black text-white" to={visibleNavigation[0].links[0].to}>Open an available page</Link> : null}</section> : <Suspense fallback={<CenterRouteLoading light />}><Outlet /></Suspense>}</main>
       </div>
     </div></AdminDialogProvider>
   );
