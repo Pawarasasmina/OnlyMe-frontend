@@ -9,7 +9,7 @@ import { createLongPressGesture } from "../../utils/longPressGesture";
 import { publicationService } from "../../services/publicationService";
 import "./SeenCommentActions.css";
 
-const reasons = [["SPAM", "social.spam"], ["HARASSMENT", "social.harassment"], ["HATE", "social.hate"], ["NUDITY", "social.nudity"], ["SEXUAL_CONTENT", "discover.sexualContent"], ["VIOLENCE", "discover.violence"], ["SELF_HARM", "system.SeenReaderPage.bea5831470"], ["SCAM", "discover.scam"], ["COPYRIGHT", "social.copyright"], ["IMPERSONATION", "system.SeenReaderPage.a66546f650"], ["CHILD_SAFETY", "system.SeenReaderPage.4873074e0d"], ["OTHER", "admin.other"]];
+const reasons = [["SPAM", "social.spam"], ["FALSE_INFORMATION", "social.falseInformation"], ["HARASSMENT", "social.harassment"], ["HATE", "social.hate"], ["NUDITY", "social.nudity"], ["ILLEGAL_CONTENT", "social.illegalContent"], ["COPYRIGHT", "social.copyright"], ["OTHER", "admin.other"]];
 
 export default function SeenCommentActions({ children, comment, currentUser, publicationId, canModerate, onEngagementChange, ...articleProps }) {
   useLanguage();

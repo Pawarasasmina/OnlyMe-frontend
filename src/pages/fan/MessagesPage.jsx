@@ -166,13 +166,8 @@ const MessageReactionGlyph = ({ emoji }) => emoji;
 
 const REPORT_REASONS = [
   ["SPAM", "Spam"],
-  ["HARASSMENT", "Harassment or bullying"],
-  ["HATE", "Hate speech"],
-  ["DEFAMATION", "Defamation or false claims"], ["SEXUAL_CONTENT", "Nudity or sexual content"],
-  ["VIOLENCE", "Violence or threats"], ["SELF_HARM", "Self-harm"],
-  ["SCAM", "Scam or fraud"],
-  ["COPYRIGHT", "Copyright or IP"], ["IMPERSONATION", "Impersonation"], ["CHILD_SAFETY", "Child safety"],
-  ["OTHER", "Something else"],
+  ["FALSE_INFORMATION", "False information"], ["HARASSMENT", "Harassment"], ["HATE", "Hate"],
+  ["NUDITY", "Nudity"], ["ILLEGAL_CONTENT", "Illegal content"], ["COPYRIGHT", "Copyright"], ["OTHER", "Other"],
 ];
 
 const INBOX_FILTERS = [

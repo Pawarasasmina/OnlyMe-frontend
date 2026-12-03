@@ -81,11 +81,8 @@ const STAR = String.fromCharCode(10022);
 
 const WORLD_REPORT_REASONS = [
   { get label() { return __msg("social.spam"); }, value: "SPAM" },
-  { get label() { return __msg("fan.harassmentOrBullying"); }, value: "HARASSMENT" }, { get label() { return __msg("social.hate"); }, value: "HATE" },
-  { get label() { return __msg("system.SeenReaderPage.be4acdd0d2"); }, value: "DEFAMATION" }, { get label() { return __msg("system.SeenReaderPage.415eeccf09"); }, value: "SEXUAL_CONTENT" },
-  { get label() { return __msg("discover.violence"); }, value: "VIOLENCE" }, { get label() { return __msg("system.SeenReaderPage.bea5831470"); }, value: "SELF_HARM" },
-  { get label() { return __msg("fan.scamOrFraud"); }, value: "SCAM" }, { get label() { return __msg("system.SeenReaderPage.0d9eff1da0"); }, value: "COPYRIGHT" },
-  { get label() { return __msg("system.SeenReaderPage.a66546f650"); }, value: "IMPERSONATION" }, { get label() { return __msg("system.SeenReaderPage.4873074e0d"); }, value: "CHILD_SAFETY" },
+  { label: "False information", value: "FALSE_INFORMATION" }, { get label() { return __msg("fan.harassmentOrBullying"); }, value: "HARASSMENT" }, { get label() { return __msg("social.hate"); }, value: "HATE" },
+  { get label() { return __msg("social.nudity"); }, value: "NUDITY" }, { label: "Illegal content", value: "ILLEGAL_CONTENT" }, { get label() { return __msg("system.SeenReaderPage.0d9eff1da0"); }, value: "COPYRIGHT" },
   { get label() { return __msg("admin.other"); }, value: "OTHER" },
 ];
 

@@ -8,11 +8,12 @@ import FanModal from "../fanWeb/shared/FanModal";
 
 const REPORT_REASONS = [
   __uiTuple(["SPAM", { __uiMessage: "social.spam" }]),
+  ["FALSE_INFORMATION", "False information"],
   __uiTuple(["HARASSMENT", { __uiMessage: "social.harassment" }]),
   __uiTuple(["HATE", { __uiMessage: "social.hate" }]),
-  __uiTuple(["SEXUAL_CONTENT", { __uiMessage: "discover.sexualContent" }]),
-  __uiTuple(["VIOLENCE", { __uiMessage: "discover.violence" }]),
-  __uiTuple(["SCAM", { __uiMessage: "discover.scam" }]),
+  __uiTuple(["NUDITY", { __uiMessage: "social.nudity" }]),
+  ["ILLEGAL_CONTENT", "Illegal content"],
+  __uiTuple(["COPYRIGHT", { __uiMessage: "social.copyright" }]),
   __uiTuple(["OTHER", { __uiMessage: "admin.other" }]),
 ];
 

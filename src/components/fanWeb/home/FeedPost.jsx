@@ -73,16 +73,12 @@ const reactions = [
 
 const commentReportReasons = [
   __uiTuple([{ __uiMessage: "social.spam" }, "SPAM"]),
+  __uiTuple([{ __uiMessage: "social.falseInformation" }, "FALSE_INFORMATION"]),
   __uiTuple([{ __uiMessage: "social.harassment" }, "HARASSMENT"]),
   __uiTuple([{ __uiMessage: "social.hate" }, "HATE"]),
   __uiTuple([{ __uiMessage: "social.nudity" }, "NUDITY"]),
-  __uiTuple([{ __uiMessage: "discover.sexualContent" }, "SEXUAL_CONTENT"]),
-  __uiTuple([{ __uiMessage: "discover.violence" }, "VIOLENCE"]),
-  __uiTuple([{ __uiMessage: "system.SeenReaderPage.bea5831470" }, "SELF_HARM"]),
-  __uiTuple([{ __uiMessage: "discover.scam" }, "SCAM"]),
+  __uiTuple([{ __uiMessage: "social.illegalContent" }, "ILLEGAL_CONTENT"]),
   __uiTuple([{ __uiMessage: "social.copyright" }, "COPYRIGHT"]),
-  __uiTuple([{ __uiMessage: "system.SeenReaderPage.a66546f650" }, "IMPERSONATION"]),
-  __uiTuple([{ __uiMessage: "system.SeenReaderPage.4873074e0d" }, "CHILD_SAFETY"]),
   __uiTuple([{ __uiMessage: "admin.other" }, "OTHER"]),
 ];
 
@@ -1364,7 +1360,7 @@ function FeedPost({ post, profileMenu = false, profileNote = false, fullText = f
           <div>
             <p className="text-xs text-atseen-muted">{__msg("fanWeb.whyAreYouReportingThis")}</p>
             <div className="mt-2 divide-y divide-white/[0.05]">
-              {["I feel unsafe", ...atseenReportReasons].map((reason) => (
+              {atseenReportReasons.map((reason) => (
                 <button
                   className="block w-full px-1 py-3 text-left text-sm font-semibold text-atseen-text transition hover:text-atseen-blue"
                   key={reason}

@@ -47,11 +47,8 @@ function withOptimisticCommentReaction(engagement = {}, commentId, reaction) {
 const STAR = "\u2726";
 const SEEN_REPORT_REASONS = [
   { get label() { return __msg("social.spam"); }, value: "SPAM" },
-  { get label() { return __msg("fan.harassmentOrBullying"); }, value: "HARASSMENT" }, { get label() { return __msg("social.hate"); }, value: "HATE" },
-  { get label() { return __msg("system.SeenReaderPage.be4acdd0d2"); }, value: "DEFAMATION" }, { get label() { return __msg("system.SeenReaderPage.415eeccf09"); }, value: "SEXUAL_CONTENT" },
-  { get label() { return __msg("discover.violence"); }, value: "VIOLENCE" }, { get label() { return __msg("system.SeenReaderPage.bea5831470"); }, value: "SELF_HARM" },
-  { get label() { return __msg("fan.scamOrFraud"); }, value: "SCAM" }, { get label() { return __msg("system.SeenReaderPage.0d9eff1da0"); }, value: "COPYRIGHT" },
-  { get label() { return __msg("system.SeenReaderPage.a66546f650"); }, value: "IMPERSONATION" }, { get label() { return __msg("system.SeenReaderPage.4873074e0d"); }, value: "CHILD_SAFETY" },
+  { label: "False information", value: "FALSE_INFORMATION" }, { get label() { return __msg("fan.harassmentOrBullying"); }, value: "HARASSMENT" }, { get label() { return __msg("social.hate"); }, value: "HATE" },
+  { get label() { return __msg("social.nudity"); }, value: "NUDITY" }, { label: "Illegal content", value: "ILLEGAL_CONTENT" }, { get label() { return __msg("system.SeenReaderPage.0d9eff1da0"); }, value: "COPYRIGHT" },
   { get label() { return __msg("admin.other"); }, value: "OTHER" },
 ];
 
@@ -1444,7 +1441,7 @@ export default function SeenReaderPage() {
     <div className="seen-reader-chapter-heading">
       <span>{String(safeChapterIndex + 1).padStart(2, "0")}</span>
       <h2>{chapter?.title || publication.title}</h2>
-      {!isOwner && chapter?.stableChapterId ? <button aria-label={__msg("system.SeenReaderPage.9713f9218c")} className="rounded-full p-2 text-slate-400 hover:bg-red-50 hover:text-red-600" onClick={async () => { const reason = window.prompt("Report category: SPAM, HARASSMENT, HATE, DEFAMATION, NUDITY, VIOLENCE, SELF_HARM, SCAM, COPYRIGHT, IMPERSONATION, CHILD_SAFETY, or OTHER", "OTHER"); if (!reason) return; const details = window.prompt("Add a private note for the moderation team (optional):", "") || ""; try { await publicationService.reportChapter(id, chapter.stableChapterId, { reason: reason.trim().toUpperCase(), details }); setNotice(__msg("system.SeenReaderPage.cd83da62bc")); } catch (requestError) { setNotice(requestError.response?.data?.message || __msg("system.copy.c1ab3e66c148")); } }} type="button"><FiFlag /></button> : <i aria-hidden="true" />}
+      {!isOwner && chapter?.stableChapterId ? <button aria-label={__msg("system.SeenReaderPage.9713f9218c")} className="rounded-full p-2 text-slate-400 hover:bg-red-50 hover:text-red-600" onClick={async () => { const reason = window.prompt("Report category: SPAM, FALSE_INFORMATION, HARASSMENT, HATE, NUDITY, ILLEGAL_CONTENT, COPYRIGHT, or OTHER", "OTHER"); if (!reason) return; const details = window.prompt("Add a private note for the moderation team (optional):", "") || ""; try { await publicationService.reportChapter(id, chapter.stableChapterId, { reason: reason.trim().toUpperCase(), details }); setNotice(__msg("system.SeenReaderPage.cd83da62bc")); } catch (requestError) { setNotice(requestError.response?.data?.message || __msg("system.copy.c1ab3e66c148")); } }} type="button"><FiFlag /></button> : <i aria-hidden="true" />}
     </div>
 
     <article ref={chapterTurn.surfaceRef} style={{touchAction:"pan-y pinch-zoom"}} className={`seen-reader-content ${chapter?.locked ? "is-paid-locked" : ""}`} onClick={handleReaderClick}
