@@ -14,6 +14,10 @@ export const adminOperationsService = {
   updateAlertSettings: (payload) => api.put("/admin/alert-settings", payload),
   testAlertChannel: (channel) => api.post("/admin/alert-settings/test", { channel }),
   user: (id) => api.get(`/admin/users/${id}/investigation`),
+  offPlatformRules: () => api.get("/admin/off-platform-rules"), // B1
+  createOffPlatformRule: (payload) => api.post("/admin/off-platform-rules", payload),
+  updateOffPlatformRule: (id, payload) => api.patch(`/admin/off-platform-rules/${id}`, payload),
+  testOffPlatformText: (payload) => api.post("/admin/off-platform-rules/test", payload),
   enforceUser: (id, payload) => api.post(`/admin/users/${id}/enforce`, payload),
   audit: (params = {}) => api.get("/admin/audit-log", { params }),
   governanceTargets: (params) => api.get("/admin/governance/targets", { params }),
