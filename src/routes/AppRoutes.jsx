@@ -122,6 +122,7 @@ const NotificationSettingsPage = lazyPage("../pages/settings/NotificationSetting
 const ContentPreferencesPage = lazyPage("../pages/settings/ContentPreferencesPage");
 const SupportPage = lazyPage("../pages/settings/SupportPage");
 const GiftManagementPage = lazyPage("../pages/admin/GiftManagementPage");
+const LimitedReachPage = lazyPage("../pages/admin/LimitedReachPage");
 const VerifiedCreatorPage = lazyPage("../pages/creator/VerifiedCreatorPage");
 
 function RootRedirect() {
@@ -348,6 +349,7 @@ function AppRoutes() {
           <Route path="/admin/content-moderation" element={<Navigate replace to="/admin/publication-moderation" />} />
           <Route path="/admin/content-moderation/:id" element={<Navigate replace to="/admin/publication-moderation" />} />
           <Route path="/admin/world-approvals" element={<PublicationModeration reviewType="WORLD" />} />
+          <Route path="/admin/limited-reach" element={<LimitedReachPage />} />
           <Route path="/admin/world-approvals/:id" element={<PublicationModerationDetail />} />
           <Route path="/admin/paid-seen-approvals" element={<PublicationModeration reviewType="PAID_SEEN" />} />
           <Route path="/admin/paid-seen-approvals/:id" element={<PublicationModerationDetail />} />
