@@ -67,7 +67,7 @@ export default function FinancialAdminPage() {
         <h2 className="mt-4 text-lg font-black">Web purchase tax</h2>
         <p className="mt-1 text-sm text-slate-500">Tax percentage applied when users purchase coins on the web.</p>
         <label className="mt-5 block text-xs font-bold uppercase text-slate-500">{__msg("system.FinancialAdminPage.3cd190362c")}<input className={inputClass} disabled={loading || taxBusy} min="0" max="100" onChange={(event) => setTaxPercent(event.target.value)} required step="0.001" type="number" value={taxPercent} /></label>
-        <button className="mt-5 w-full rounded-xl bg-slate-950 px-4 py-3 text-sm font-bold text-white disabled:opacity-40" disabled={loading || taxBusy} type="submit">{taxBusy ? __msg("financial.saving") : __msg("system.FinancialAdminPage.3d49b0256c")}</button>
+        <button className="mt-5 w-full rounded-xl bg-slate-950 px-4 py-3 text-sm font-bold text-white disabled:opacity-40" data-admin-action disabled={loading || taxBusy} type="submit">{taxBusy ? __msg("financial.saving") : __msg("system.FinancialAdminPage.3d49b0256c")}</button>
       </form>
     </div>
   </div>;
