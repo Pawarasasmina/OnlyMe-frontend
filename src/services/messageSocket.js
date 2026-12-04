@@ -61,7 +61,9 @@ export function getMessageSocket() {
       reconnectionDelay: 500,
       reconnectionDelayMax: 5000,
       timeout: 10000,
-      transports: ["websocket", "polling"],
+      // Start with the same-origin HTTP transport so Vercel can forward the
+      // secure session cookie, then upgrade to WebSocket when supported.
+      transports: ["polling", "websocket"],
     });
     startPresenceTracking(socket);
     startGlobalMessageReceipts(socket);

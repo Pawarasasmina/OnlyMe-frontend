@@ -1,2 +1,4 @@
-export const STORY_QUICK_REACTIONS = ["👁️", "❤️", "🔥", "🥹", "😂", "🤝"];
-export const STORY_REACTIONS = [...STORY_QUICK_REACTIONS, "😮", "👏", "😍", "😢", "🤗", "💪", "🙏", "💯", "✨"];
+import { WALL_QUICK_REACTION_SET, WALL_REACTION_SET } from "./wallReactionSet";
+
+export const STORY_QUICK_REACTIONS = WALL_QUICK_REACTION_SET;
+export const STORY_REACTIONS = WALL_REACTION_SET;

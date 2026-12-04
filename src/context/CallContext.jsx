@@ -111,6 +111,13 @@ export function CallProvider({ children }) {
         const waitingForScheduledCall = currentCall?.direction === "OUTGOING" && currentCall?.state === "REQUESTED";
         if (!active || (currentCall && !waitingForScheduledCall)) return;
         const now = Date.now();
+        const ready = calls.find((item) => item.paid && item.status === "REQUESTED" && item.settlementStatus === "HELD" && item.scheduledFor && !item.endedAt && new Date(item.scheduledFor).getTime() <= now);
+        if (ready) {
+          const person = ready.direction === "OUTGOING" ? ready.recipient : ready.caller;
+          updateCall({ id: ready.id, type: ready.type, direction: ready.direction, state: "REQUESTED", person, paid: true, topic: ready.topic || "", priority: Boolean(ready.priority), priceStars: ready.priceStars || 0, durationLimitSeconds: ready.durationLimitSeconds || 0, settlementStatus: ready.settlementStatus || "HELD", scheduledFor: ready.scheduledFor });
+          setCallReminder(null);
+          return;
+        }
         const due = calls.find((item) => item.paid && item.scheduledFor && !item.endedAt && new Date(item.scheduledFor).getTime() > now && new Date(item.scheduledFor).getTime() <= now + (10 * 60 * 1000) && !dismissedReminderIdsRef.current.has(item.id));
         if (!due) return;
         const person = due.direction === "OUTGOING" ? due.recipient : due.caller;
@@ -149,12 +156,12 @@ export function CallProvider({ children }) {
     if (!socket) return undefined;
     const incoming = (payload) => {
       setCallReminder(null);
-      if (callRef.current) { socket.emit("call:decline", { callId: payload.callId }); return; }
+      if (callRef.current && callRef.current.id !== payload.callId) { socket.emit("call:decline", { callId: payload.callId }); return; }
       updateCall({ id: payload.callId, type: payload.type, direction: "INCOMING", state: payload.requested ? "REQUESTED" : "RINGING", person: payload.caller, paid: Boolean(payload.paid), topic: payload.topic || "", priority: Boolean(payload.priority), priceStars: payload.priceStars || 0, durationLimitSeconds: payload.durationLimitSeconds || 0, settlementStatus: payload.paid ? "HELD" : "FREE" });
     };
     const scheduledOutgoing = (payload) => {
       setCallReminder(null);
-      if (callRef.current) return;
+      if (callRef.current && callRef.current.id !== payload.callId) return;
       updateCall({ id: payload.callId, type: payload.type, direction: "OUTGOING", state: "REQUESTED", person: payload.person, paid: true, topic: payload.topic || "", priority: Boolean(payload.priority), priceStars: payload.priceStars || 0, durationLimitSeconds: payload.durationLimitSeconds || 0, settlementStatus: "HELD" });
     };
     const reminder = (payload) => setCallReminder(payload);

@@ -59,13 +59,14 @@ export default function OwnerThingsSheet({ isOpen, onClose, initialView = "menu"
     queryKey: ["owner-gift-thanks", user?.id],
     queryFn: async () => {
       let page = 1, data;
+      const items = [];
       do {
-        const response = await fanService.getActivity({ direction: "received", filter: "support", limit: 100, page });
+        const response = await fanService.getGiftThanks({ limit: 100, page });
         data = response.data.data;
+        items.push(...(data.items || []));
         page += 1;
       } while (data.pageInfo?.hasMore);
-      // Activity pages are cumulative: the last page contains all preceding rows.
-      return (data.items || data.activity || []).filter(item => /gift.*thank|thank.*gift/i.test(item.type || ""));
+      return items;
     },
     enabled: isOpen && initialView !== "subscriptions" && Boolean(user?.id),
     refetchInterval: isOpen ? 30000 : false,

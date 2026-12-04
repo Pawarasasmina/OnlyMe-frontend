@@ -2,6 +2,7 @@ import { getLocale as __uiLocale } from "../../i18n/runtime.js";
 import { systemMessage as __systemMessage } from "../../i18n/runtime.js";
 import { useLanguage as __useUiLanguage } from "../../hooks/useLanguage.js";
 import { msg as __msg } from "../../i18n/runtime.js";
+import { WALL_REACTION_SET } from "../../constants/wallReactionSet";
 import MemberCommentBadge from "../../components/comments/MemberCommentBadge";
 import { CommentAuthorIdentity } from "../../components/comments/CommentIdentity";
 import { useEffect, useMemo, useState, useRef } from "react";
@@ -80,11 +81,8 @@ const STAR = String.fromCharCode(10022);
 
 const WORLD_REPORT_REASONS = [
   { get label() { return __msg("social.spam"); }, value: "SPAM" },
-  { get label() { return __msg("fan.harassmentOrBullying"); }, value: "HARASSMENT" }, { get label() { return __msg("social.hate"); }, value: "HATE" },
-  { get label() { return __msg("system.SeenReaderPage.be4acdd0d2"); }, value: "DEFAMATION" }, { get label() { return __msg("system.SeenReaderPage.415eeccf09"); }, value: "SEXUAL_CONTENT" },
-  { get label() { return __msg("discover.violence"); }, value: "VIOLENCE" }, { get label() { return __msg("system.SeenReaderPage.bea5831470"); }, value: "SELF_HARM" },
-  { get label() { return __msg("fan.scamOrFraud"); }, value: "SCAM" }, { get label() { return __msg("system.SeenReaderPage.0d9eff1da0"); }, value: "COPYRIGHT" },
-  { get label() { return __msg("system.SeenReaderPage.a66546f650"); }, value: "IMPERSONATION" }, { get label() { return __msg("system.SeenReaderPage.4873074e0d"); }, value: "CHILD_SAFETY" },
+  { label: "False information", value: "FALSE_INFORMATION" }, { get label() { return __msg("fan.harassmentOrBullying"); }, value: "HARASSMENT" }, { get label() { return __msg("social.hate"); }, value: "HATE" },
+  { get label() { return __msg("social.nudity"); }, value: "NUDITY" }, { label: "Illegal content", value: "ILLEGAL_CONTENT" }, { get label() { return __msg("system.SeenReaderPage.0d9eff1da0"); }, value: "COPYRIGHT" },
   { get label() { return __msg("admin.other"); }, value: "OTHER" },
 ];
 
@@ -1075,7 +1073,7 @@ async function copyToClipboard(value) {
   if (!copied) throw new Error(__msg("social.clipboardUnavailable"));
 }
 
-const SHARE_REACTIONS = ["💖", "😂", "🔥", "😍", "👏", "😮", "🙏", "🤝"];
+const SHARE_REACTIONS = WALL_REACTION_SET;
 function WorldSharePerson({ onToggle, person, selected }) {
   __useUiLanguage();
   const name = person.displayName || person.name || person.username || __msg("branding.atseen");
