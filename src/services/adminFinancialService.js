@@ -8,6 +8,7 @@ export const adminFinancialService = {
   getExchangeRate: () => api.get("/admin/exchange-rate"),
   updateExchangeRate: (payload) => api.put("/admin/exchange-rate", payload),
   getCoinTaxRate: () => api.get("/admin/coin-tax-rate"),
+  getCoinPacks: () => api.get("/admin/coin-packs"), // B11
   updateCoinTaxRate: (payload) => api.put("/admin/coin-tax-rate", payload),
   getCreatorReferralSettings: () => api.get("/admin/creator-referral-settings"),
   updateCreatorReferralSettings: (payload) => api.put("/admin/creator-referral-settings", payload),
