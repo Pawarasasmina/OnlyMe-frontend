@@ -43680,3 +43680,6 @@ html[dir="rtl"] textarea {
   flex: 0 0 9px;
 }
 .profile-seen-tile .profile-seen-copy small { display: none !important; }
+
+/* B16: read-only admins see data but no action controls (the server also rejects their writes). */
+.admin-read-only [data-admin-action] { display: none !important; }
