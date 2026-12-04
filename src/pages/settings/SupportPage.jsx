@@ -2,9 +2,9 @@ import { localizedTuple as __uiTuple } from "../../i18n/runtime.js";
 /* i18n-source-migrated */
 import { msg as __msg, optionLabel } from "../../i18n/runtime.js";
 import { useLanguage as __useUiLanguage } from "../../hooks/useLanguage.js";
-import { useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { supportService } from "../../services/launchOpsService";
 import { useNavigate, useParams } from "react-router-dom";
-import { FiImage, FiX } from "react-icons/fi";
 import "./SupportPage.css";
 
 const helpSections = [
@@ -51,19 +51,25 @@ function TextSections({ sections }) {
 
 function ReportPage() {
   __useUiLanguage();
-  const inputRef = useRef(null);
   const [category, setCategory] = useState("");
   const [details, setDetails] = useState("");
-  const [screenshot, setScreenshot] = useState(null);
   const [sent, setSent] = useState(false);
-  const categories = ["Bug", "Payments", "Safety", "Account", "Idea"];
-  const send = (event) => {
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [tickets, setTickets] = useState([]);
+  // A16: requests go to the admin support inbox; replies arrive in notifications and below.
+  const categories = ["Bug", "Coins not received", "Payout question", "Hacked account", "Data request", "Safety", "Idea"];
+  const loadTickets = () => supportService.myTickets().then((response) => setTickets(response.data.data.tickets || [])).catch(() => {});
+  useEffect(() => { void loadTickets(); }, []);
+  const send = async (event) => {
     event.preventDefault();
-    if (!details.trim()) return;
-    const subject = encodeURIComponent(__msg("settings.seenProblemReportValue0", { value0: category }));
-    const body = encodeURIComponent(`${details.trim()}${screenshot ? __msg("settings.screenshotSelectedValue0", { value0: screenshot.name }) : ""}`);
-    window.location.href = `mailto:hello@atseen.com?subject=${subject}&body=${body}`;
-    setSent(true);
+    if (!details.trim() || busy) return;
+    setBusy(true); setError("");
+    try {
+      await supportService.create({ category: category || "Bug", text: details.trim() });
+      setSent(true); setDetails(""); setCategory("");
+      void loadTickets();
+    } catch (requestError) { setError(requestError?.response?.data?.message || "Could not send. Please try again."); } finally { setBusy(false); }
   };
   return <>
     <PageHeader title={__msg("settings.reportAProblem")} />
@@ -71,11 +77,11 @@ function ReportPage() {
       <p className="support-report-intro">{__msg("settings.tellUsWhatBrokeOrWhatFeelsWrongA")}</p>
       <div className="support-report-categories">{categories.map((item) => <button aria-pressed={category === item} key={item} onClick={() => setCategory(item)} type="button">{optionLabel(item)}</button>)}</div>
       <textarea aria-label={__msg("settings.whatHappened")} maxLength={2000} onChange={(event) => { setDetails(event.target.value); setSent(false); }} placeholder={__msg("settings.whatHappened")} required rows={5} value={details} />
-      <input accept="image/*" hidden onChange={(event) => setScreenshot(event.target.files?.[0] || null)} ref={inputRef} type="file" />
-      <div className="support-report-attachment"><button onClick={() => inputRef.current?.click()} type="button"><FiImage />{__msg("settings.attachAScreenshot")}</button>{screenshot ? <span className="support-report-filename"><span dir="auto">{screenshot.name}</span><button aria-label={__msg("settings.removeScreenshot")} onClick={() => setScreenshot(null)} type="button"><FiX /></button></span> : null}</div>
-      <button className="support-report-send" type="submit">{__msg("fanWeb.send")}</button>
-      {sent ? <p className="support-report-sent" role="status">{__msg("settings.yourEmailAppHasBeenOpenedWithTheReport")}</p> : null}
+      <button className="support-report-send" disabled={busy} type="submit">{__msg("fanWeb.send")}</button>
+      {sent ? <p className="support-report-sent" role="status">Thanks, we got it. We usually reply within 24 hours. You'll see our reply in your notifications.</p> : null}
+      {error ? <p className="support-report-sent" role="alert">{error}</p> : null}
       <p className="support-report-note">{__msg("settings.badContentReportItFasterViaRightOnThe")}</p>
+      {tickets.length ? <div className="support-report-note"><b>Your requests</b>{tickets.slice(0, 5).map((ticket) => <div key={ticket.id} style={{ marginTop: 8 }}><span>{optionLabel(ticket.category.replaceAll("_", " ").toLowerCase().replace(/^./, (c) => c.toUpperCase()))} · {ticket.status === "SOLVED" ? "Solved" : ticket.status === "WAITING" ? "We replied" : "Open"}</span>{ticket.messages.filter((m) => m.from === "ADMIN").slice(-1).map((m) => <p dir="auto" key={m.id} style={{ marginTop: 4, whiteSpace: "pre-wrap" }}>{m.text}</p>)}</div>)}</div> : null}
     </form>
   </>;
 }
