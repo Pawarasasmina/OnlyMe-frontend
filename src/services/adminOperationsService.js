@@ -34,4 +34,7 @@ export const adminOperationsService = {
   updateUsernameProtection: (id, payload) => api.patch(`/admin/username-protection/${id}`, payload),
   usernameAccounts: (params = {}) => api.get("/admin/username-protection/accounts", { params }),
   actionUsernameAccount: (id, payload) => api.post(`/admin/username-protection/accounts/${id}/action`, payload),
+  reachLimits: (params) => api.get("/admin/reach-limits", { params }), // B2/B3
+  setReachLimit: (payload) => api.put("/admin/reach-limits", payload),
+  approveNewCreator: (userId, payload) => api.post(`/admin/reach-limits/approve-creator/${userId}`, payload),
 };
