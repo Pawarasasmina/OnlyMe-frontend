@@ -7,6 +7,7 @@ import { FiAlertTriangle, FiArrowLeft, FiDollarSign, FiMonitor, FiShield, FiUser
 import { adminOperationsService as service } from "../../services/adminOperationsService";
 import { confirmAccountAction } from "../../utils/confirmAccountAction";
 import { useAdminDialog } from "../../components/admin/AdminDialogProvider";
+import AdminUserSummaryPanel from "../../components/admin/AdminUserSummaryPanel";
 
 const label = (value) => String(value ?? "").replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
 const date = (value) => value ? new Date(value).toLocaleString(locale()) : "—";
@@ -26,6 +27,7 @@ export default function AdminUserDetailPage() {
   const tone = count >= 3 ? "border-red-200 bg-red-50" : count === 2 ? "border-orange-200 bg-orange-50" : "border-amber-200 bg-amber-50";
   return <div className="mx-auto max-w-7xl space-y-6">
     <Link className="inline-flex items-center gap-2 text-sm font-bold text-slate-500" to="/admin/users"><FiArrowLeft /> Back to users</Link>
+    <AdminUserSummaryPanel userId={userId} />
     {(error || notice) && <p className={`rounded-xl p-4 text-sm font-bold ${error ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"}`}>{error || notice}</p>}
     <header className="rounded-3xl bg-slate-950 p-7 text-white"><div className="flex flex-wrap justify-between gap-5"><div className="flex items-center gap-4"><span className="grid h-14 w-14 place-items-center rounded-2xl bg-white/10"><FiUser /></span><div><h1 className="text-3xl font-black">{user.name}</h1><p className="text-slate-400"><bdi>@{user.username}</bdi> · {user.email}</p></div></div><span className={`h-fit rounded-full px-3 py-1.5 text-xs font-black ${user.status === "active" ? "bg-emerald-400/15 text-emerald-300" : "bg-red-400/15 text-red-300"}`}>{label(user.status)}</span></div><div className="mt-6 grid gap-3 sm:grid-cols-4">{[["Active strikes", count], ["Reports", reports.length], ["Account", user.profileType || user.role], ["Member since", new Date(user.createdAt).toLocaleDateString(locale())]].map(([key, value]) => <div className="rounded-2xl bg-white/5 p-4" key={key}><p className="text-xs uppercase text-slate-500">{key}</p><p className="mt-2 font-black">{label(value)}</p></div>)}</div></header>
     <section className={`rounded-3xl border p-6 ${tone}`}><div className="flex justify-between gap-4"><div><p className="text-xs font-black uppercase tracking-widest text-slate-500">Account safety status</p><h2 className="mt-2 text-2xl font-black">{count} active {count === 1 ? "strike" : "strikes"}</h2><p className="mt-1 text-sm font-semibold text-slate-600">{next}</p></div><FiAlertTriangle className="text-3xl text-orange-600" /></div>

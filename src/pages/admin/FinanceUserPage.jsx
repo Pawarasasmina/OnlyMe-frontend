@@ -1,7 +1,8 @@
 import AdminWalletLedgers from "../../components/admin/AdminWalletLedgers";
 import { enumLabel, getLocale, msg } from "../../i18n/runtime.js";
 import { useLanguage } from "../../hooks/useLanguage.js";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { FiCornerUpLeft, FiLock, FiUnlock } from "react-icons/fi";
 import GovernanceTargetPicker from "../../components/admin/GovernanceTargetPicker";
 import { adminOperationsService as service } from "../../services/adminOperationsService";
@@ -12,6 +13,8 @@ export default function FinanceUserPage() {
   const [holding, setHolding] = useState(false), [id, setId] = useState(""), [data, setData] = useState(null), [error, setError] = useState(""), [notice, setNotice] = useState(""), [busy, setBusy] = useState(false);
   const load = async (userId = id) => { if (!userId) return; setError(""); setBusy(true); try { setData((await service.financialUser(userId)).data.data); } catch (requestError) { setError(requestError.response?.data?.message || requestError.message); } finally { setBusy(false); } };
   const choose = (userId) => { setId(userId); setData(null); if (userId) void load(userId); };
+  const [params] = useSearchParams();
+  useEffect(() => { const preset = params.get("user"); if (preset) choose(preset); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- B14: open from the user record
   const hold = async (release) => {
     if (holdLock.current || busy || !data) return;
     holdLock.current = true; setHolding(true); setError(""); setNotice("");
