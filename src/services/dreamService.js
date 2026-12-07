@@ -7,5 +7,6 @@ export const dreamService = {
   removePhoto: (id) => api.delete(`/dreams/mine/${id}/photo`),
   completeMine: (id, version) => api.post(`/dreams/mine/${id}/complete`, { version }),
   removeMine: (id, version) => api.delete(`/dreams/mine/${id}`, { data: { version } }),
+  report: (id, reason) => api.post(`/dreams/${encodeURIComponent(id)}/report`, { reason }),
   sendGift: (id, payload) => api.post(`/dreams/${id}/gifts`, payload),
 };

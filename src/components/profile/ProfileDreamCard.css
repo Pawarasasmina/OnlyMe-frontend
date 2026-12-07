@@ -71,3 +71,8 @@
 .profile-dream-menu-sheet button svg { width:15px;height:15px;flex:none;stroke-width:1.7; }
 .profile-dream-menu-backdrop .profile-dream-menu-sheet button.is-danger,.profile-dream-menu-backdrop .profile-dream-menu-sheet button.is-danger svg { color:#ff5264; }
 .profile-dream-menu-sheet button:focus-visible { outline:2px solid #9ccbff;outline-offset:-2px;border-radius:8px; }
+.dream-report-panel h2 { margin:14px 8px 8px;font-size:20px;font-weight:800;color:#fff; }
+.dream-report-panel > p { margin:8px;color:rgba(255,255,255,.55);font-size:13px; }
+.dream-report-panel button { justify-content:space-between; }
+.dream-report-panel button:disabled { opacity:.45;cursor:wait; }
+.dream-report-panel > svg { display:block;width:38px;height:38px;margin:24px auto 12px;color:#9ccbff; }

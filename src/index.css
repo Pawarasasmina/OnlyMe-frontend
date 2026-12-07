@@ -43680,3 +43680,5 @@ html[dir="rtl"] textarea {
   flex: 0 0 9px;
 }
 .profile-seen-tile .profile-seen-copy small { display: none !important; }
+
+.comment-world-member-badge{display:inline-flex;align-items:center;margin-inline:4px;padding:1px 5px;border:1px solid #405366;border-radius:20px;background:#17212a;color:#bfe3ff;font-size:10px;font-weight:700;line-height:14px;vertical-align:middle;white-space:nowrap}

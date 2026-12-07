@@ -1,0 +1,16 @@
+﻿const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {build}=require('esbuild');const {chromium}=require('@playwright/test');
+(async()=>{
+const source=fs.readFileSync(path.join(__dirname,'../src/pages/social/WorldReaderPage.jsx'),'utf8');
+const component=source.slice(source.indexOf('function WorldWelcomeAudio('),source.indexOf('function WorldMemberDoorPage('));
+const entry=`import React,{useState,useRef,useEffect}from'react';import{createRoot}from'react-dom/client';
+const __useUiLanguage=()=>({}),__uiLocale=()=> 'en',__msg=k=>({'publication.stepInside':'Step inside','social.open':'OPEN'}[k]||k),useNavigate=()=>p=>window.destination=p,creatorFirstName=c=>c.name.split(' ')[0];
+const Icon=()=> <span/>;const FiPause=Icon,FiPlay=Icon,FiMessageCircle=Icon,FiMessageSquare=Icon,MinimalWorldIcon=Icon,FanAvatar=Icon;
+const WorldMemberDoorPage=({onStepInside})=><div><h1>Entry door</h1><button onClick={onStepInside}>Enter World</button></div>;
+${component}
+const root=createRoot(document.getElementById('app'));window.render=key=>{window.destination=null;root.render(<WorldMemberInsidePage key={key} modal creator={{id:'creator',name:'Lina Moreau'}} activeMembership={{memberNumber:49}} chapters={[{locked:false}]} experiences={[]} publication={{title:'Paris After Dark',privateCircles:[{id:'circle',name:'Cafes',memberCount:47}]}} onOpenChapter={()=>window.destination='world'} onOpenStories={()=>window.destination='stories'}/>)};window.renderAudio=()=>root.render(<WorldWelcomeAudio src="/welcome.mp3"/>);window.render(1);`;
+const result=await build({stdin:{contents:entry,loader:'jsx',resolveDir:path.join(__dirname,'..')},bundle:true,write:false,format:'iife'});
+const browser=await chromium.launch({channel:'msedge',headless:true});try{const page=await browser.newPage();await page.setContent('<div id="app"></div>');await page.addScriptTag({content:result.outputFiles[0].text});assert.match(await page.textContent('body'),/#49/);
+await page.getByRole('button',{name:'Step inside',exact:true}).click();await page.getByRole('heading',{name:'Entry door'}).waitFor();await page.waitForTimeout(1700);assert.equal(await page.evaluate(()=>window.destination),null);await page.getByRole('button',{name:'Enter World'}).click();assert.equal(await page.evaluate(()=>window.destination),'world');
+await page.evaluate(()=>window.render(2));await page.locator('.world-member-access-row').first().click();await page.getByRole('heading',{name:'Entry door'}).waitFor();assert.equal(await page.evaluate(()=>window.destination),null);await page.getByRole('button',{name:'Enter World'}).click();assert.equal(await page.evaluate(()=>window.destination),'/messages?group=circle');await page.evaluate(()=>{HTMLMediaElement.prototype.play=function(){this.dispatchEvent(new Event('play'));return Promise.resolve()};HTMLMediaElement.prototype.pause=function(){this.dispatchEvent(new Event('pause'))};window.renderAudio()});await page.getByRole('button',{name:'Play welcome message'}).click();await page.getByRole('button',{name:'Pause welcome message'}).click();await page.getByRole('button',{name:'Play welcome message'}).waitFor();console.log('Web World welcome: receipt number, manual entry and circle navigation passed');}finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1});

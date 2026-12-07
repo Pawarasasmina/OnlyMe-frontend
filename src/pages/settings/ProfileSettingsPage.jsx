@@ -684,6 +684,7 @@ function ProfileSettingsPage() {
       <section className="edit-profile-privacy">
         <h2>{__msg("settings.privacy")}</h2>
         <Segmented label={__msg("settings.whoCanSeeYourSavedPlaces")} onChange={setSavedVisibility} value={form.savedPlacesVisibility} />
+        <p className="text-xs text-atseen-muted">Your World badge includes its creator’s name and your member number. Only me hides it from others in comments and Direct Access.</p>
         <Segmented label={__msg("settings.showYourMemberBadgeOnComments")} onChange={setMemberBadgeVisibility} options={[["everyone", "Everyone"], ["only_me", "Only me"]]} value={form.showMemberBadgeOnComments ? "everyone" : "only_me"} />
       </section>
 

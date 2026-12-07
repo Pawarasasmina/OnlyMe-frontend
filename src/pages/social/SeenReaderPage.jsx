@@ -1108,7 +1108,8 @@ export default function SeenReaderPage() {
 
   useEffect(() => {
     if (!chapters.length) return;
-    const next = Math.min(Math.max(Number.isSafeInteger(requestedChapter) ? requestedChapter : 0, 0), chapters.length - 1);
+    const stableIndex = chapters.findIndex(item => item.stableChapterId === searchParams.get("chapterId"));
+    const next = stableIndex >= 0 ? stableIndex : Math.min(Math.max(Number.isSafeInteger(requestedChapter) ? requestedChapter : 0, 0), chapters.length - 1);
     setChapterIndex(next);
     if (String(next) !== searchParams.get("chapter")) {
       const nextParams = new URLSearchParams(searchParams);
@@ -1376,6 +1377,7 @@ export default function SeenReaderPage() {
   };
 
   const openOverviewChapter = (index) => {
+    if (searchParams.get("worldPreview") === "1") return;
     const nextParams = new URLSearchParams(searchParams);
     nextParams.delete("overview");
     nextParams.set("chapter", String(index));
@@ -1407,7 +1409,7 @@ export default function SeenReaderPage() {
         </button>
         <div><small>{publication.category || "Seen"}</small><h2>{publication.title}</h2><span>{chapters.length} {__msg("system.SeenReaderPage.4fbee6d40b")}{Math.max(1, chapters.length)} {__msg("messages.min")}</span><p>{publication.description || publication.summary}</p></div>
       </section>
-      {paid && openAccess ? <button className="seen-paid-overview-unlock is-owned" onClick={() => openOverviewChapter(0)} type="button"><span>{includedInWorld ? __msg("financial.includedInYourWorld") : __msg("system.SeenFeedPage.755844bc39")}</span><small>{includedInWorld ? __msg("financial.includedWithActiveWorldMembership") : __msg("system.SeenFeedPage.7243089e5c")}</small><b>{__msg("publication.open")}</b></button> : paid ? <button className="seen-paid-overview-unlock" disabled={!publication.paymentAvailable} onClick={() => publication.paymentAvailable && setPurchaseOpen(true)} type="button"><span><FiLock /> {Number(publication.pricing.starsAmount).toLocaleString(__uiLocale())}</span>{Number(publication.ownerCount || 0) > 0 ? <small>{__msg("celebrations.ownerCount", { count: Number(publication.ownerCount || 0) })}</small> : null}<b>{publication.paymentAvailable ? __msg("system.SeenFeedPage.310e3f8652") : __msg("admin.unavailable")}</b></button> : null}
+      {searchParams.get("worldPreview") === "1" ? null : paid && openAccess ? <button className="seen-paid-overview-unlock is-owned" onClick={() => openOverviewChapter(0)} type="button"><span>{includedInWorld ? __msg("financial.includedInYourWorld") : __msg("system.SeenFeedPage.755844bc39")}</span><small>{includedInWorld ? __msg("financial.includedWithActiveWorldMembership") : __msg("system.SeenFeedPage.7243089e5c")}</small><b>{__msg("publication.open")}</b></button> : paid ? <button className="seen-paid-overview-unlock" disabled={!publication.paymentAvailable} onClick={() => publication.paymentAvailable && setPurchaseOpen(true)} type="button"><span><FiLock /> {Number(publication.pricing.starsAmount).toLocaleString(__uiLocale())}</span>{Number(publication.ownerCount || 0) > 0 ? <small>{__msg("celebrations.ownerCount", { count: Number(publication.ownerCount || 0) })}</small> : null}<b>{publication.paymentAvailable ? __msg("system.SeenFeedPage.310e3f8652") : __msg("admin.unavailable")}</b></button> : null}
       <nav className="seen-paid-overview-chapters" aria-label={__msg("social.seenChapters")}>
         {chapters.map((item, index) => <button className={item.locked ? "is-locked" : ""} key={item.stableChapterId || index} onClick={() => openOverviewChapter(index)} type="button"><span>{String(index + 1).padStart(2, "0")}</span><i>{item.locked ? <FiLock /> : null}</i><b>{item.title || __msg("profile.chapter_7c635d", { value0: index + 1 })}</b><FiChevronRight /></button>)}
       </nav>

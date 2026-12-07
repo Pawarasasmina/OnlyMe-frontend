@@ -1,3 +1,4 @@
+import { atseenReportReasons } from "../../data/atseenMockData";
 import ShareSheet from "../share/ShareSheet";
 import CoinIcon from "../branding/CoinIcon";
 import { systemMessage as __systemMessage } from "../../i18n/runtime.js";
@@ -9,7 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
-import { FiArrowLeft, FiCheck, FiChevronLeft, FiChevronRight, FiEdit2, FiEye, FiMoreHorizontal, FiRefreshCw, FiTrash2, FiUpload, FiX } from "react-icons/fi";
+import { FiArrowLeft, FiFlag, FiSun, FiCheck, FiChevronLeft, FiChevronRight, FiEdit2, FiEye, FiMoreHorizontal, FiRefreshCw, FiTrash2, FiUpload, FiX } from "react-icons/fi";
 import { walletService } from "../../services/walletService";
 import { dreamService } from "../../services/dreamService";
 import "./ProfileGiftCopy.css";
@@ -247,6 +248,7 @@ export function GiftPicker({ creatorName, dream: initialDream, gifts, onClose })
   const [needsRecharge, setNeedsRecharge] = useState(false);
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
+  const sendLock = useRef(false), giftCommand = useRef(null);
   const [shareOpen, setShareOpen] = useState(false);
   const walletQuery = useQuery({ queryKey: ["wallet"], queryFn: () => walletService.getWallet().then(response => response.data.data.wallet), retry: false });
   const receiptTimer = useRef(null);
@@ -285,8 +287,11 @@ export function GiftPicker({ creatorName, dream: initialDream, gifts, onClose })
 
   const send = async (gift) => {
     const price = Number(gift.stars || 0);
-    if (sending || !walletQuery.isSuccess) return;
+    if (sendLock.current || sending || !walletQuery.isSuccess || dream.status !== "ACTIVE" || dream.acceptingGifts === false) return;
     if (Number(walletQuery.data.balance || 0) < price) { setNeedsRecharge(true); return; }
+    sendLock.current = true;
+    const fingerprint = `${gift.id || gift.key}:${privateSupport}`;
+    if (giftCommand.current?.fingerprint !== fingerprint) giftCommand.current = { fingerprint, key: createIdempotencyKey("dream-gift") };
     const previousDream = dream;
     const previousWallet = queryClient.getQueryData(["wallet"]) || walletQuery.data;
     const firstSupport = !dream.viewerHasSupported;
@@ -304,18 +309,20 @@ export function GiftPicker({ creatorName, dream: initialDream, gifts, onClose })
     queryClient.setQueryData(["wallet"], current => ({ ...(current || previousWallet), balance: Math.max(0, Number((current || previousWallet)?.balance || 0) - price) }));
     queryClient.setQueriesData({ queryKey: ["creator-dream"] }, current => current?.dream?.id === initialDream.id ? { ...current, dream: { ...current.dream, ...optimisticDream } } : current);
     celebrationDismissed.current = false;
-    setSent(gift);
+
     window.clearTimeout(receiptTimer.current);
     const startedAt = Date.now();
     try {
-      const response = await dreamService.sendGift(initialDream.id, { giftKey: gift.id || gift.key, privateSupport, idempotencyKey: createIdempotencyKey("dream-gift") });
+      const response = await dreamService.sendGift(initialDream.id, { giftKey: gift.id || gift.key, privateSupport, idempotencyKey: giftCommand.current.key });
       const result = response.data.data;
+      giftCommand.current = null;
       setDream(current => ({ ...current, ...result.dream, viewerHasSupported: true }));
       if (!celebrationDismissed.current) setSent(result.gift || gift);
       if (result.wallet) queryClient.setQueryData(["wallet"], result.wallet);
       void queryClient.invalidateQueries({ queryKey: ["creator-dream"] });
-      receiptTimer.current = window.setTimeout(() => { setSent(null); setSending(false); }, Math.max(350, 4200 - (Date.now() - startedAt)));
+      receiptTimer.current = window.setTimeout(() => { setSent(null); setSending(false); sendLock.current = false; }, Math.max(350, 4200 - (Date.now() - startedAt)));
     } catch (requestError) {
+      sendLock.current = false;
       setDream(previousDream);
       queryClient.setQueryData(["wallet"], previousWallet);
       queryClient.setQueriesData({ queryKey: ["creator-dream"] }, current => current?.dream?.id === initialDream.id ? { ...current, dream: previousDream } : current);
@@ -390,7 +397,7 @@ export function GiftPicker({ creatorName, dream: initialDream, gifts, onClose })
                 className={`dream-gift-tile ${sent?.key === gift.key ? "is-selected" : ""}`}
                
                 key={gift.key}
-                disabled={!walletQuery.isSuccess || sending}
+                disabled={!walletQuery.isSuccess || sending || dream.status !== "ACTIVE" || dream.acceptingGifts === false}
                 onPointerDown={() => { heldGift.current = false; holdTimer.current = window.setTimeout(() => { heldGift.current = true; setPreviewGift(gift); }, 450); }}
                 onPointerUp={stopPreview} onPointerCancel={stopPreview} onPointerLeave={stopPreview}
                 onContextMenu={event => event.preventDefault()}
@@ -441,7 +448,7 @@ function DreamEntryRow({ dream, isOwner, onCreate, onMenu, onSupport, progress }
         </span>
       </button>
       {dream.status !== "COMPLETED" ? <button className="dream-compact-action" onClick={isOwner ? onCreate : onSupport} type="button">{isOwner ? __msg("profile.edit") : __msg("profile.help")} ›</button> : null}
-      {isOwner ? <button aria-label={__msg("profile.openDreamMenu")} className="dream-compact-menu" onClick={onMenu} type="button"><FiMoreHorizontal /></button> : null}
+      <button aria-label={__msg("profile.openDreamMenu")} className="dream-compact-menu" onClick={onMenu} type="button"><FiMoreHorizontal /></button>
     </div>
   );
 }
@@ -451,6 +458,9 @@ export default function ProfileDream({ capabilities, profile, role }) {
   const navigate = useNavigate();
   const creatorEnabled = Boolean(profile?.isCreator || role === "creator");
   const [picker, setPicker] = useState(Boolean(new URLSearchParams(window.location.search).get("dream")));
+  const [shareOpen, setShareOpen] = useState(false);
+  const [reporting, setReporting] = useState(false), [reportDone, setReportDone] = useState(false), [reportBusy, setReportBusy] = useState(false), [reportError, setReportError] = useState("");
+  const reportLock = useRef(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuPosition, setMenuPosition] = useState(undefined);
   const query = useQuery({
@@ -465,7 +475,7 @@ export default function ProfileDream({ capabilities, profile, role }) {
     const previousFocus = document.activeElement;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const onKey = event => { if (event.key === "Escape") setMenuOpen(false); };
+    const onKey = event => { if (event.key === "Escape" && !reportLock.current) { setMenuOpen(false); setReporting(false); setReportDone(false); setReportError(""); } };
     window.addEventListener("keydown", onKey);
     const focusFrame = requestAnimationFrame(() => document.querySelector('.profile-dream-menu-sheet button')?.focus());
     return () => { cancelAnimationFrame(focusFrame); window.removeEventListener("keydown", onKey); document.body.style.overflow = previousOverflow; previousFocus?.focus(); };
@@ -515,18 +525,20 @@ export default function ProfileDream({ capabilities, profile, role }) {
     }
   };
 
-  const shareDream = async () => {
-    const url = window.location.href;
-    const shareData = { title: dream?.title || __msg("profile.myDream"), text: dream?.reason || __msg("profile.seeThisDreamOnSeen"), url };
-    try {
-      if (navigator.share) await navigator.share(shareData);
-      else await navigator.clipboard.writeText(url);
-    } catch (error) {
-      if (error?.name !== "AbortError") return;
-    } finally {
-      setMenuOpen(false);
-    }
+  const sharePayload = dream ? { contentType: "dream", contentId: dream.id, title: [dream.emoji || SPARKLE, dream.title].join(" "), previewText: dream.reason, imageUrl: resolveMediaUrl(dream.photo?.url), author: { id: profile.ownerUserId, name: profile.displayName || profile.username, username: profile.username, avatar: profile.avatar }, route: `/profile/${encodeURIComponent(profile.username)}?dream=${encodeURIComponent(dream.id)}` } : null;
+  const shareDream = () => { setMenuOpen(false); setShareOpen(true); };
+  const toStory = () => {
+    setMenuOpen(false);
+    navigate("/create", { state: { openStoryComposer: true, returnTo: window.location.pathname + window.location.search, storyDraft: { caption: dream.reason || dream.title, imageUrl: sharePayload.imageUrl, sharedCard: { kind: "dream", destinationRoute: sharePayload.route, imageUrl: sharePayload.imageUrl, title: sharePayload.title, subtitle: dream.reason || "", authorName: sharePayload.author.name, authorAvatar: profile.avatar || "" } } } });
   };
+  const report = async reason => {
+    if (reportLock.current) return;
+    reportLock.current = true; setReportBusy(true); setReportError("");
+    try { await dreamService.report(dream.id, reason.toUpperCase().replaceAll(/[^A-Z0-9]+/g, "_")); setReportDone(true); }
+    catch (error) { setReportError(error.response?.data?.message || error.message || "Could not submit report"); }
+    finally { reportLock.current = false; setReportBusy(false); }
+  };
+  const closeMenu = () => { if (reportLock.current) return; setMenuOpen(false); setReporting(false); setReportDone(false); setReportError(""); };
 
   return (
     <section className={`profile-dream-card profile-dream-compact ${dream ? "" : "is-empty"}`}>
@@ -539,14 +551,15 @@ export default function ProfileDream({ capabilities, profile, role }) {
       </div>
 
       {picker ? <GiftPicker creatorName={profile?.displayName || profile?.username || "This creator"} dream={baseDream} gifts={gifts} onClose={() => setPicker(false)} /> : null}
+      <ShareSheet isOpen={shareOpen} onClose={() => setShareOpen(false)} payload={sharePayload || {}} />
       {menuOpen && dream ? createPortal(
-        <div className="profile-dream-menu-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setMenuOpen(false)} style={menuPosition}>
+        <div className="profile-dream-menu-backdrop" onMouseDown={(event) => event.target === event.currentTarget && closeMenu()} style={menuPosition}>
           <section aria-label={__msg("profile.dreamActions")} aria-modal="true" className="profile-dream-menu-sheet" role="dialog">
             <span className="profile-dream-menu-handle" />
-            <button onClick={shareDream} type="button"><FiUpload /><span>{__msg("admin.share")}</span></button>
-            <button onClick={() => { setMenuOpen(false); navigate("/profile/dream"); }} type="button"><FiEdit2 /><span>{__msg("profile.edit")}</span></button>
+            {reporting ? <div className="dream-report-panel">{reportDone ? <><FiEye aria-hidden="true" /><h2>{__msg("social.thankYou")}</h2><p>{__msg("social.ourTeamWillReviewThisShortly")}</p><button onClick={closeMenu} type="button">{__msg("comments.done")}</button></> : <><h2>{__msg("discover.report")} {__msg("profile.dream")}</h2><p>{__msg("fanWeb.whyAreYouReportingThis")}</p>{atseenReportReasons.map(reason => <button disabled={reportBusy} key={reason} onClick={() => report(reason)} type="button"><span>{reason}</span><FiChevronRight /></button>)}{reportError ? <p className="profile-dream-error" role="alert">{__systemMessage(reportError)}</p> : null}</>}</div> : <><button onClick={shareDream} type="button"><FiUpload /><span>{__msg("admin.share")}</span></button>
+            {capabilities.isOwner ? <><button onClick={() => { setMenuOpen(false); navigate("/profile/dream"); }} type="button"><FiEdit2 /><span>{__msg("profile.edit")}</span></button>
             {dream.status !== "COMPLETED" ? <button onClick={() => { setMenuOpen(false); status("complete"); }} type="button"><FiCheck className="is-success" /><span>{__msg("profile.markAsDone")}</span></button> : null}
-            <button className="is-danger" onClick={() => { setMenuOpen(false); status("remove"); }} type="button"><FiTrash2 /><span>{__msg("posts.delete")}</span></button>
+            <button className="is-danger" onClick={() => { setMenuOpen(false); status("remove"); }} type="button"><FiTrash2 /><span>{__msg("posts.delete")}</span></button></> : <><button onClick={toStory} type="button"><FiSun /><span>To your story</span></button><button className="is-danger" onClick={() => { setReporting(true); setReportDone(false); setReportError(""); }} type="button"><FiFlag /><span>{__msg("discover.report")}</span></button></>}</>}
           </section>
         </div>, document.body
       ) : null}

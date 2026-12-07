@@ -1,3 +1,4 @@
+import axiosInstance from "../../api/axiosInstance";
 import { newestStoriesFirst } from "../../utils/storyOrder";
 import "../reactions/ReactionMotion.css";
 import { useStoryPersonTransition } from "../../hooks/useStoryPersonTransition";
@@ -689,15 +690,17 @@ function StoryViewerActionsSheet({ layerStyle, onBlock, onClose, onHide, onMessa
   ), document.body);
 }
 
-function StoryViewer({ highlightTitle, showHighlightViews = false, externalPaused = false, discover = false, initialIndex = 0, isOpen, onClose, onComplete, onMore, onNextCreator, onPreviousComplete, onPreviousCreator, presentation = "modal", previewOnly = false, stories: sourceStories = [] }) {
+function StoryViewer({ highlightTitle, showHighlightViews = false, externalPaused = false, discover = false, initialIndex = 0, isOpen, onClose, onComplete, onMore, onNextCreator, onPreviousComplete, onPreviousCreator, presentation = "modal", previewOnly = false, worldId = "", stories: sourceStories = [] }) {
   __useUiLanguage();
-  const stories = useMemo(() => newestStoriesFirst(sourceStories), [sourceStories]);
+  const stories = useMemo(() => worldId ? sourceStories : newestStoriesFirst(sourceStories), [sourceStories, worldId]);
   const viewerPosition = useStoryViewerPosition(isOpen);
   const { user } = useAuth();
   const { showToast } = useFanToast();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const replyInputRef = useRef(null);
+  const worldReplyRef = useRef(null);
+  const worldReplyBusy = useRef(false);
   const reactionHoldRef = useRef(null);
   const navigationTimer = useRef(null);
   useEffect(() => () => { window.clearTimeout(navigationTimer.current); window.clearTimeout(reactionHoldRef.current); }, []);
@@ -772,17 +775,17 @@ function StoryViewer({ highlightTitle, showHighlightViews = false, externalPause
   const transitionOwner = activeStory?.owner?.id || activeStory?.ownerId || activeStory?.creatorId;
   const { surfaceRef: personSurfaceRef, directionRef: personDirectionRef } = useStoryPersonTransition(isOpen, transitionOwner ? String(transitionOwner) : null, activeStory?.id);
   const storyTopics = useMemo(() => [activeStory?.sourceSeen?.category, activeStory?.sourceSeen?.title].filter(Boolean), [activeStory?.sourceSeen?.category, activeStory?.sourceSeen?.title]);
-  const storyTrackingRef = useRecommendationTracking({ creatorId: activeStory?.owner?.id || activeStory?.creatorId || "", enabled: isOpen && !previewOnly, entityId: activeStory?.id || "", entityType: "story", position: index, topics: storyTopics });
+  const storyTrackingRef = useRecommendationTracking({ creatorId: activeStory?.owner?.id || activeStory?.creatorId || "", enabled: isOpen && !previewOnly && !worldId, entityId: activeStory?.id || "", entityType: "story", position: index, topics: storyTopics });
   const attachStorySurface = useCallback(element => { storyTrackingRef.current = element; personSurfaceRef.current = element; }, [storyTrackingRef, personSurfaceRef]);
   const sharedCard = activeStory?.editorMetadata?.sharedCard || null;
   useEffect(() => { setHeartBurstKey(0); setReactionAnimation(0); setFloatingReaction(null); }, [activeStory?.id]);
   const canReply = !previewOnly && canReplyToStory(user, activeStory);
   const canReact = !previewOnly && canReactToStory(user, activeStory);
-  const canDelete = !previewOnly && canDeleteStory(user, activeStory);
-  const canViewInsights = !previewOnly && canViewStoryInsights(user, activeStory);
+  const canDelete = !worldId && !previewOnly && canDeleteStory(user, activeStory);
+  const canViewInsights = !worldId && !previewOnly && canViewStoryInsights(user, activeStory);
   const canOpenQuestionAnswers = canViewInsights && Boolean(activeStory?.editorMetadata?.questionSticker);
-  const canAdd = !previewOnly && canCreateStory(user);
-  const canUseViewerMenu = Boolean(activeStory && !canDelete && !previewOnly);
+  const canAdd = !worldId && !previewOnly && canCreateStory(user);
+  const canUseViewerMenu = Boolean(activeStory && !canDelete && !previewOnly && !worldId);
   const hasStoryMenu = Boolean(onMore) || canDelete || canViewInsights || canAdd || canUseViewerMenu;
   const hasStoryAudio = activeStory?.mediaType === "video" && activeStory?.hasAudio !== false;
   const ownInsightsQuery = useStoryInsights(activeStory?.id, { enabled: isOpen && canViewInsights && Boolean(activeStory?.id) });
@@ -791,9 +794,16 @@ function StoryViewer({ highlightTitle, showHighlightViews = false, externalPause
   const ownViewCount = Number(ownInsights.totalViews ?? activeStory?.viewCount ?? activeStory?.views ?? ownViewers.length ?? 0);
 
   const replyMutation = useMutation({
-    mutationFn: ({ body, storyId }) => storyService.replyToStory(storyId, body),
+    mutationFn: async ({ body, storyId }) => {
+      if (!worldId) return storyService.replyToStory(storyId, body);
+      const signature = JSON.stringify([worldId, storyId, body]);
+      if (worldReplyRef.current?.signature !== signature) worldReplyRef.current = { signature, id: crypto.randomUUID() };
+      return axiosInstance.post('/publications/' + worldId + '/world-stories/' + storyId + '/replies', { body, clientMessageId: worldReplyRef.current.id });
+    },
+    onSettled: () => { worldReplyBusy.current = false; },
     onSuccess: () => {
       setReplyText("");
+      worldReplyRef.current = null;
       queryClient.invalidateQueries({ queryKey: ["messages", "conversations"] });
       showToast(__msg("stories.replySentToMessages"));
       onClose();
@@ -803,10 +813,10 @@ function StoryViewer({ highlightTitle, showHighlightViews = false, externalPause
   // Normal story entry points always open the latest, including already-viewed stories.
   // Preserve explicit highlight slide links by identity when their source order differs.
   const boundedIndex = useMemo(() => {
-    if (!previewOnly || !initialIndex) return 0;
+    if ((!previewOnly && !worldId) || !initialIndex) return 0;
     const requested = sourceStories[initialIndex];
     return Math.max(0, stories.indexOf(requested));
-  }, [initialIndex, previewOnly, sourceStories, stories]);
+  }, [initialIndex, previewOnly, sourceStories, stories, worldId]);
   const storyGroupOwner = stories[0]?.owner?.id || stories[0]?.ownerId || stories[0]?.creatorId || null;
 
   useEffect(() => {
@@ -861,7 +871,7 @@ function StoryViewer({ highlightTitle, showHighlightViews = false, externalPause
   }, [onClose, onComplete, onPreviousComplete, stories.length, personDirectionRef]);
 
   useEffect(() => {
-    if (!isOpen || !activeStory || previewOnly) {
+    if (!isOpen || !activeStory || previewOnly || worldId) {
       return undefined;
     }
 
@@ -873,7 +883,7 @@ function StoryViewer({ highlightTitle, showHighlightViews = false, externalPause
     }, VIEW_THRESHOLD_MS);
 
     return () => window.clearTimeout(timer);
-  }, [activeStory, isOpen, markStoryViewed, previewOnly]);
+  }, [activeStory, isOpen, markStoryViewed, previewOnly, worldId]);
 
   useEffect(() => {
     if (!activeStory) {
@@ -964,11 +974,12 @@ function StoryViewer({ highlightTitle, showHighlightViews = false, externalPause
   const submitReply = (event) => {
     event.preventDefault();
     const body = replyText.trim();
-    if (!activeStory || !canReply || replyMutation.isPending) return;
+    if (!activeStory || !canReply || replyMutation.isPending || worldReplyBusy.current) return;
     if (!body) {
       setShareOpen(true);
       return;
     }
+    worldReplyBusy.current = true;
     replyMutation.mutate({ body, storyId: activeStory.id });
   };
 
@@ -1052,6 +1063,15 @@ function StoryViewer({ highlightTitle, showHighlightViews = false, externalPause
 
   const reactToStory = (reaction = "❤️") => {
     if (!activeStory || activeStory.allowReactions === false || previewOnly || reactMutation.isPending) return;
+    if (worldId) {
+      if (worldReplyBusy.current) return;
+      worldReplyBusy.current = true;
+      axiosInstance.post('/publications/' + worldId + '/world-stories/' + activeStory.id + '/see-you')
+        .then(() => showToast('I see you sent'))
+        .catch(error => showToast(error?.response?.data?.message || 'Unable to send acknowledgement'))
+        .finally(() => { worldReplyBusy.current = false; });
+      return;
+    }
     setSelectedReaction(reaction);
     if (reaction) setHeartBurstKey((current) => current + 1);
     const floatingId = Date.now();
@@ -1301,7 +1321,7 @@ function StoryViewer({ highlightTitle, showHighlightViews = false, externalPause
                 <span className="truncate">{highlightTitle || (canDelete ? __msg("stories.yourStory") : discover ? replyName : activeStory.owner.name)}</span>
                 {activeStory.owner.verified && !discover ? <VerifiedBadge className="h-3.5 w-3.5 shrink-0" /> : null}
               </p>
-              <p className="story-viewer-head-meta">{canDelete ? __msg("posts.now") : formatStoryTimeAgo(activeStory.createdAt)}<i aria-label={activeStory.audience || __msg("stories.everyone")} /></p>
+              {worldId ? <span className="world-story-member-label">∞ MEMBERS ONLY</span> : null}<p className="story-viewer-head-meta">{canDelete ? __msg("posts.now") : formatStoryTimeAgo(activeStory.createdAt)}<i aria-label={activeStory.audience || __msg("stories.everyone")} /></p>
               </div>
             </button>
             <button
@@ -1432,19 +1452,19 @@ function StoryViewer({ highlightTitle, showHighlightViews = false, externalPause
               />
               {discover ? <button aria-label={activeStory.viewerReaction ? __msg("stories.removeStoryReaction") : __msg("stories.reactToStory")} aria-pressed={Boolean(activeStory.viewerReaction)} className="discover-story-heart" onPointerCancel={() => window.clearTimeout(reactionHold.current)} onPointerDown={() => { suppressReactionClick.current = false; reactionHold.current = window.setTimeout(() => { suppressReactionClick.current = true; setReactionTrayOpen("hold"); }, 420); }} onPointerUp={() => window.clearTimeout(reactionHold.current)} onPointerLeave={() => window.clearTimeout(reactionHold.current)} disabled={activeStory.allowReactions === false || reactionMutation.isPending} onClick={() => { if (suppressReactionClick.current) { suppressReactionClick.current = false; return; } reactToActiveStory(activeStory.viewerReaction ? null : "\u2764\ufe0f"); }} type="button"><span className={`discover-story-heart-face ${reactionAnimation ? "has-reaction-motion" : ""}`} key={`${activeStory.viewerReaction || "empty"}-${reactionAnimation}`}>{activeStory.viewerReaction && activeStory.viewerReaction !== "\u2764\ufe0f" ? <span className="discover-story-heart-emoji">{activeStory.viewerReaction}</span> : <StoryHeartIcon active={activeStory.viewerReaction === "\u2764\ufe0f"} />}{reactionAnimation && activeStory.viewerReaction ? <i aria-hidden="true" className="discover-story-heart-ring" /> : null}{reactionAnimation && activeStory.viewerReaction && activeStory.viewerReaction !== "\u2764\ufe0f" ? <i aria-hidden="true" className="discover-story-reaction-rise">{activeStory.viewerReaction}</i> : null}</span></button> : <>
               <button
-                aria-label={__msg("stories.reactWithHeartHoldForMoreReactions")}
+                aria-label={worldId ? "I see you" : __msg("stories.reactWithHeartHoldForMoreReactions")}
                 aria-pressed={Boolean(selectedReaction)}
                 className={`story-viewer-heart ${selectedReaction ? "is-selected" : ""}`}
                 disabled={reactMutation.isPending}
                 onClick={() => { if (suppressReactionClick.current) { suppressReactionClick.current = false; return; } reactToStory(selectedReaction ? null : "❤️"); }}
                 onPointerCancel={cancelReactionHold}
-                onPointerDown={startReactionHold}
+                onPointerDown={worldId ? undefined : startReactionHold}
                 onPointerLeave={cancelReactionHold}
                 onPointerUp={cancelReactionHold}
                 type="button"
               >
                 <span className={`discover-story-heart-face ${heartBurstKey ? "has-reaction-motion" : ""}`} key={`${selectedReaction || "empty"}-${heartBurstKey}`}>
-                  {selectedReaction && selectedReaction !== "❤️" ? <span className="discover-story-heart-emoji">{selectedReaction}</span> : <StoryHeartIcon active={selectedReaction === "❤️"} />}
+                  {worldId ? <FiEye /> : selectedReaction && selectedReaction !== "❤️" ? <span className="discover-story-heart-emoji">{selectedReaction}</span> : <StoryHeartIcon active={selectedReaction === "❤️"} />}
                   {heartBurstKey && selectedReaction ? <i aria-hidden="true" className="discover-story-heart-ring" /> : null}
                 </span>
               </button>

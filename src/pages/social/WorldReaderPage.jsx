@@ -34,6 +34,7 @@ import {
   FiMic,
   FiMoreHorizontal,
   FiPlay,
+  FiPause,
   FiPlus,
   FiPlusCircle,
   FiSettings,
@@ -126,7 +127,7 @@ function storyItems(chapters) {
     .filter((chapter) => chapter.isPreview)
     .flatMap((chapter) => (chapter.blocks || [])
       .filter((block) => block.metadata?.storyPreview && ["IMAGE", "VIDEO"].includes(block.type) && block.media?.secureUrl)
-      .map((block) => ({ ...block.media, blockId: block.id, chapterId: chapter.stableChapterId, title: block.metadata?.label || chapter.title })))
+      .map((block) => ({ ...block.media, blockId: block.id, allowReplies: block.metadata?.allowReplies !== false, createdAt: block.metadata?.createdAt, chapterId: chapter.stableChapterId, title: block.metadata?.label || chapter.title })))
     .slice(0, 3);
 }
 
@@ -169,7 +170,7 @@ function privateStoryItems(chapters) {
   return chapters
     .flatMap((chapter) => (chapter.blocks || [])
       .filter((block) => block.metadata?.storyPreview && ["IMAGE", "VIDEO"].includes(block.type) && block.media?.secureUrl)
-      .map((block) => ({ ...block.media, title: block.metadata?.label || chapter.title || __msg("activity.story") })))
+      .map((block) => ({ ...block.media, blockId: block.id, allowReplies: block.metadata?.allowReplies !== false, createdAt: block.metadata?.createdAt, title: block.metadata?.label || chapter.title || __msg("activity.story") })))
     .slice(0, 3);
 }
 
@@ -355,7 +356,7 @@ function PremiumWorldPreviewPage({ activeMembership, canViewMemberContent, chapt
   const regularPrice = Number(offer.regularPrice || publication?.pricing?.starsAmount || 0);
   const introPrice = Number(offer.introPrice || 0);
   const joinPrice = introPrice > 0 && introPrice < regularPrice ? introPrice : regularPrice;
-  const joinAvailable = publication?.paymentAvailable !== false && offer.enabled !== false;
+  const joinAvailable = offer.enabled !== undefined ? offer.enabled !== false : publication?.paymentAvailable !== false;
   const action = owner ? <Link className="world-proto-buy" to={`/studio/worlds/${publication.id}/edit`}>{__msg("social.manageWorld")}</Link> : memberState ? <button className="world-proto-buy" onClick={onOpenWorld} type="button">{__msg("publication.stepInside")} {firstName}{__msg("profile.sWorld")}</button> : waitingList ? <button className="world-proto-buy" disabled={waitlistPending} onClick={onCancelWaitlist} type="button">{waitlistPending ? __msg("system.WorldReaderPage.bd9afadfb6") : __msg("system.WorldReaderPage.cb06562039", { value0: waitingList.position || 1 })}</button> : !joinAvailable ? <div className="world-proto-buy cursor-default opacity-70" role="status">Memberships aren’t available yet</div> : <button className="world-proto-buy" disabled={joinPending} onClick={onJoin} type="button">{joinPending ? __msg("fan.opening") : <>{__msg("profile.join")} {firstName}{__msg("system.WorldReaderPage.2f855c48b0")} <span className="world-join-price-icon" />{joinPrice}{introPrice ? <> {__msg("social.firstMonth")} <s>{regularPrice}{__msg("system.perMonth")}</s></> : __msg("system.perMonth")}</>}</button>;
   const perks = [
     [<FiBookOpen key="icon" />, __msg("system.copy.ecef1e8ed125"), __msg("system.copy.dc3b53d4e16f")],
@@ -372,11 +373,10 @@ function PremiumWorldPreviewPage({ activeMembership, canViewMemberContent, chapt
     <main className="world-proto-body">
       <p className="world-proto-active"><i /> {firstName} {__msg("system.WorldReaderPage.7abaf5dde8")} <span>{__msg("system.WorldReaderPage.ea8ae8761e")}</span></p>
       <div className="world-proto-members">{memberAvatars.length ? <span>{memberAvatars.map((member, index) => <FanAvatar key={member.id || index} name={member.displayName || member.name || member.username} size="h-6 w-6" src={member.avatar || member.avatarUrl} />)}</span> : null}<b>{memberCount ? __msg("system.WorldReaderPage.da8d48a08a", { value0: memberCount }) : __msg("system.WorldReaderPage.0e655f4a32")}</b></div>
-      <h2>{__msg("system.WorldReaderPage.f31727ff20")}</h2><section className="world-proto-perks">{perks.map(([icon, title, copy]) => <div key={title}>{icon}<span><b>{title}</b><small>{copy}</small>{title === "Your member badge" ? <em>⌁ {firstName} #{nextMemberNumber}</em> : null}</span></div>)}</section>
+      <h2>{__msg("system.WorldReaderPage.f31727ff20")}</h2><section className="world-proto-perks">{perks.map(([icon, title, copy]) => <div key={title}>{icon}<span><b>{title}</b><small>{copy}</small>{title === perks[3][1] ? <em>⌁ {firstName} #{nextMemberNumber}</em> : null}</span></div>)}</section>
       {stories.length ? <section className="world-proto-stories">{stories.map((story, index) => <div key={story.assetId || index}><span>{story.resourceType === "video" ? <video muted playsInline src={story.secureUrl} /> : <img alt={__msg("profile.privateStory")} src={story.secureUrl} />}<i><FiLock /></i></span><small>{__msg("social.private")}</small></div>)}</section> : null}
       <h2>{__msg("system.WorldReaderPage.9f6b5fd0b2")}</h2><section className="world-proto-circles">{circles.length ? circles.slice(0, 4).map((circle) => <div key={circle.id}><span>{(circle.memberPreview || []).slice(0, 3).map((member, index) => <FanAvatar key={member.id || index} name={member.name || member.username} size="h-6 w-6" src={member.avatar} />)}</span><b>{circle.name}<small>{circle.memberCount || 0} {__msg("system.WorldReaderPage.0c3cbc60e6")} {Number(circle.talkingNow) > 0 ? <i><span className="world-live-dot" aria-hidden="true" />{circle.talkingNow} {__msg("system.WorldReaderPage.ee94993eb4")}</i> : null}</small></b><FiLock /></div>) : <div className="world-proto-circle-placeholder"><span><FiUsers /></span><b>{__msg("system.WorldReaderPage.d283b53ce8")}<small>{__msg("system.WorldReaderPage.27771e2781")}</small></b><FiLock /></div>}</section>
-      <h2>{__msg("system.WorldReaderPage.daa36604ca")}</h2><section className="world-proto-chapters">{chapters.slice(0, 4).map((chapter, index) => <div className={index === 0 ? "is-free" : ""} key={chapter.id || chapter.stableChapterId || index}><b>{index + 1}</b><span><strong>{chapter.title || __msg("profile.chapter_7c635d", { value0: index + 1 })}</strong><small>{chapter.summary || __msg("system.WorldReaderPage.9213f1c39a")}</small></span>{index === 0 ? <em>{__msg("system.WorldReaderPage.d152c5cdc7")}</em> : <FiLock />}</div>)}</section>
-      {includedExperiences.length ? <><h2>{__msg("system.WorldReaderPage.8b95d2baa5")}</h2><section className="world-proto-included">{includedExperiences.slice(0, 3).map((item) => <article key={item.id || item._id}><div>{item.coverMedia?.secureUrl ? <PublicationCoverMedia alt="" media={item.coverMedia} /> : <span>{PLANET}</span>}<small><span className="world-join-price-icon" />{item.pricing?.starsAmount || __msg("system.WorldReaderPage.00f554d678")}</small></div><b>{item.title}</b></article>)}</section></> : null}
+      <h2>{__msg("system.WorldReaderPage.daa36604ca")}</h2><section className="world-proto-chapters">{includedExperiences.map((item, index) => <Link className={!memberState && index === 0 ? "is-free" : ""} key={item.id || item._id} to={`/seen/${encodeURIComponent(item.id || item._id)}?overview=1&worldPreview=1&returnTo=${encodeURIComponent(`/world/${publication.id || publication._id}`)}`}><b>{index + 1}</b><span><strong>{item.title}</strong>{item.summary ? <small>{item.summary}</small> : null}</span>{memberState ? <FiChevronRight /> : index === 0 ? <em>{__msg("system.WorldReaderPage.d152c5cdc7")}</em> : <FiLock />}</Link>)}{!includedExperiences.length ? <p>No paid Seens attached yet.</p> : null}</section>
       <section className="world-proto-founders"><p><FiCheck /><span><b>{__msg("system.WorldReaderPage.e33232163a")}</b><small>{__msg("system.WorldReaderPage.871aab8b0b")}</small></span></p>{nextMemberNumber <= foundingCapacity ? <p><FiCheck /><span><b>{__msg("system.WorldReaderPage.8825807427")}{nextMemberNumber}</b><small>{__msg("system.WorldReaderPage.e0996a37c1")} {foundingCapacity} {__msg("system.WorldReaderPage.6628240119")}</small></span></p> : null}</section>
       <div className="world-proto-proof">{memberAvatars.length ? <span>{memberAvatars.map((member, index) => <FanAvatar key={member.id || index} name={member.displayName || member.name || member.username} size="h-6 w-6" src={member.avatar || member.avatarUrl} />)}</span> : null}<b>{memberCount} {__msg("system.WorldReaderPage.9135b2fd51")}</b></div>
       <footer className="world-proto-footer">{action}{!owner && !memberState ? <small>{joinPrice} {__msg("system.WorldReaderPage.8f633dfb57")} {regularPrice} {__msg("system.WorldReaderPage.bc8b2c007e")}</small> : null}</footer>
@@ -384,12 +384,31 @@ function PremiumWorldPreviewPage({ activeMembership, canViewMemberContent, chapt
   </article>;
 }
 
+function WorldWelcomeAudio({ src }) {
+  const audio = useRef(null);
+  const [playing, setPlaying] = useState(false);
+  const [duration, setDuration] = useState(0);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const pause = () => { if (document.hidden) audio.current?.pause(); };
+    document.addEventListener('visibilitychange', pause);
+    return () => document.removeEventListener('visibilitychange', pause);
+  }, []);
+  const toggle = async () => {
+    if (!audio.current) return;
+    if (playing) { audio.current.pause(); return; }
+    setFailed(false);
+    try { await audio.current.play(); } catch { setFailed(true); }
+  };
+  return <div className="world-welcome-audio-wrap"><audio ref={audio} src={src} preload="metadata" onLoadedMetadata={() => setDuration(audio.current?.duration || 0)} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} onError={() => { setPlaying(false); setFailed(true); }} /><button className="world-welcome-audio" aria-label={playing ? 'Pause welcome message' : 'Play welcome message'} aria-pressed={playing} onClick={toggle} type="button">{playing ? <FiPause /> : <FiPlay />}<span className={playing ? 'is-playing' : ''} aria-hidden="true">{[5,11,7,15,9,13,6,12,8,14,5,10].map((height,index) => <i key={index} style={{height, animationDelay: index * 70 + 'ms'}} />)}</span><small>{Math.floor(duration / 60)}:{String(Math.floor(duration % 60)).padStart(2,'0')}</small></button>{failed ? <small role="alert">Unable to play. Tap to retry.</small> : null}</div>;
+}
+
 function WorldMemberInsidePage({ activeMembership, chapters, creator, experiences = [], modal = false, onClose, onOpenChapter, onOpenMessages, onOpenStories, publication }) {
   __useUiLanguage();
   const navigate = useNavigate();
   const [worldDoorOpen, setWorldDoorOpen] = useState(false);
+  const entryAction = useRef(null);
   const firstName = creatorFirstName(creator);
-  const creatorId = creator.id || creator._id || publication?.creatorId || "";
   const experienceCount = experiences.length;
   const memberNumber = publication?.viewer?.memberNumber || activeMembership?.memberNumber;
   const renewalCopy = activeMembership?.cancelAtPeriodEnd
@@ -399,11 +418,10 @@ function WorldMemberInsidePage({ activeMembership, chapters, creator, experience
       : activeMembership?.currentPeriodEnd
         ? __msg("social.renewsValue0ManageAnytimeInTheWorld", { value0: new Date(activeMembership.currentPeriodEnd).toLocaleDateString(__uiLocale(), { month: "short", day: "numeric" }) })
         : __msg("social.renewsEvery30DaysManageAnytimeInThe");
-  const directReplies = Number(publication?.directAccessIncludedReplies || 1);
-  const openMessages = () => onOpenMessages(creatorId);
   const firstUnlockedChapterIndex = Math.max(0, chapters.findIndex((chapter) => !chapter.locked));
-  const openWorld = () => modal ? onOpenChapter(firstUnlockedChapterIndex) : setWorldDoorOpen(true);
-  const stepInsideWorld = () => onOpenChapter(firstUnlockedChapterIndex);
+  const enterThroughDoor = (action) => { entryAction.current = action; setWorldDoorOpen(true); };
+  const openWorld = () => enterThroughDoor(() => onOpenChapter(firstUnlockedChapterIndex));
+  const stepInsideWorld = () => entryAction.current?.();
 
   if (worldDoorOpen) {
     return (
@@ -431,25 +449,16 @@ function WorldMemberInsidePage({ activeMembership, chapters, creator, experience
         {publication?.ownerWelcomeNote || publication?.worldWelcomeVoiceMedia?.secureUrl ? <blockquote className="world-member-owner-welcome is-prototype-hello">
           <FanAvatar name={creator.name || creator.username} size="h-10 w-10" src={creator.avatar || creator.avatarUrl} />
           <b>{__msg("system.WorldReaderPage.469b53ef41")} {firstName}</b>
-          {publication?.ownerWelcomeNote ? <p>{publication.ownerWelcomeNote}</p> : null}
-          {publication?.worldWelcomeVoiceMedia?.secureUrl ? <audio controls preload="metadata" src={publication.worldWelcomeVoiceMedia.secureUrl} /> : null}
+          {!publication?.worldWelcomeVoiceMedia?.secureUrl && publication?.ownerWelcomeNote ? <p>{publication.ownerWelcomeNote}</p> : null}
+          {publication?.worldWelcomeVoiceMedia?.secureUrl ? <WorldWelcomeAudio src={publication.worldWelcomeVoiceMedia.secureUrl} /> : null}
         </blockquote> : null}
 
         <div className="world-member-access-list">
-          {publication?.privateCircles?.length ? <button className="world-member-access-row" onClick={() => navigate(`/messages?group=${publication.privateCircles[0].id}`)} type="button"><span className="world-member-access-icon is-chat"><FiMessageCircle /></span><span className="world-member-access-copy"><b>{__msg("system.WorldReaderPage.0cdd39f1ab")}</b><small>{__msg("system.WorldReaderPage.a7a3459fc2")}{publication.privateCircles[0].name}” · {publication.privateCircles[0].memberCount || 0} {__msg("profile.people")}</small></span><span className="world-member-open">{__msg("social.open")}</span></button> : null}
-
-          <button className="world-member-access-row" onClick={openMessages} type="button">
-            <span className="world-member-access-icon is-chat"><FiMessageSquare /></span>
-            <span className="world-member-access-copy">
-              <b>{__msg("financial.directAccessTo_aa49e2")} {firstName}</b>
-              <small>{directReplies} {__msg("system.WorldReaderPage.271eb01213")}{directReplies === 1 ? "" : "s"} {__msg("system.WorldReaderPage.514f9922ce")}</small>
-            </span>
-            <span className="world-member-open">{__msg("social.open")}</span>
-          </button>
+          {publication?.privateCircles?.length ? <button className="world-member-access-row" onClick={() => enterThroughDoor(() => navigate(`/messages?group=${publication.privateCircles[0].id}`))} type="button"><span className="world-member-access-icon is-chat"><FiMessageCircle /></span><span className="world-member-access-copy"><b>{__msg("system.WorldReaderPage.0cdd39f1ab")}</b><small>{__msg("system.WorldReaderPage.a7a3459fc2")}{publication.privateCircles[0].name}” · {publication.privateCircles[0].memberCount || 0} {__msg("profile.people")}</small></span><span className="world-member-open">{__msg("social.open")}</span></button> : null}
 
           <button className="world-member-access-row" onClick={openWorld} type="button"><span className="world-member-access-icon is-planet"><MinimalWorldIcon size={30} /></span><span className="world-member-access-copy"><b>&ldquo;{publication.title}&rdquo;</b><small>{__msg("fanWeb.all")} {experienceCount} {__msg("system.FanCreateSheet.7068381e0b")}{experienceCount === 1 ? "" : "s"} {__msg("system.WorldReaderPage.024ea2c27e")}</small></span><span className="world-member-open">{__msg("social.open")}</span></button>
 
-          <button className="world-member-access-row" onClick={onOpenStories || (() => window.scrollTo({ top: 0, behavior: "smooth" }))} type="button">
+          <button className="world-member-access-row" onClick={() => enterThroughDoor(onOpenStories || (() => onOpenChapter(firstUnlockedChapterIndex)))} type="button">
             <span className="world-member-access-icon is-ring" aria-hidden="true" />
             <span className="world-member-access-copy">
               <b>{__msg("financial.privateStoriesHighlights")}</b>
@@ -1230,7 +1239,7 @@ function LegacyWorldShareSheet({ onClose, publication, viewerId }) {
   );
 }
 
-function WorldStoryViewer({ creator, onClose, story, title }) {
+function WorldStoryViewer({ creator, onClose, story, title, worldId }) {
   const { language: __uiLanguage } = __useUiLanguage();
   const stories = useMemo(() => {
     const items = Array.isArray(story?.stories) ? story.stories : [story].filter(Boolean);
@@ -1245,7 +1254,7 @@ function WorldStoryViewer({ creator, onClose, story, title }) {
       ...item,
       caption: item.title || title || __msg("profile.privateStory"),
       createdAt: item.createdAt || new Date().toISOString(),
-      id: item.assetId || item.blockId || item.secureUrl || `world-story-${index}`,
+      id: item.blockId || item.assetId || item.secureUrl || `world-story-${index}`,
       mediaType: item.resourceType === "video" || item.mediaType === "VIDEO" || item.type === "VIDEO" ? "video" : "image",
       mediaUrl: item.secureUrl,
       owner,
@@ -1253,7 +1262,7 @@ function WorldStoryViewer({ creator, onClose, story, title }) {
     }));
   }, [creator, story, title, __uiLanguage]);
   const initialIndex = Math.max(0, Math.min(stories.length - 1, Number(story?.index || 0)));
-  return <StoryViewer initialIndex={initialIndex} isOpen={Boolean(stories.length)} onClose={onClose} previewOnly stories={stories} />;
+  return <StoryViewer initialIndex={initialIndex} isOpen={Boolean(stories.length)} onClose={onClose} worldId={worldId} stories={stories} />;
 }
 
 function PollBlock({ block, chapterId, publicationId }) {
@@ -1659,7 +1668,7 @@ function WorldInsideDetailPage({ canViewMemberContent, chapters, creator, engage
     <p className="world-member-home__identity">{memberCount.toLocaleString(__uiLocale())} {__msg("discover.members")} {memberNumber ? <>· <b>{__msg("profile.member")}{memberNumber}</b></> : null}</p>
     {publication.description || publication.summary ? <p className="world-inside-detail__description world-member-home__description">{publication.description || publication.summary}</p> : null}
 
-    <section className="world-member-home__hello"><FanAvatar name={creatorName} size="h-10 w-10" src={creator.avatar} /><div><b>{__msg("system.WorldReaderPage.af1a3ed2bd")} {firstName}</b><p>{publication.ownerWelcomeNote || __msg("system.WorldReaderPage.c170689152")}</p>{publication.worldWelcomeVoiceMedia?.secureUrl ? <audio controls preload="metadata" src={publication.worldWelcomeVoiceMedia.secureUrl} /> : null}</div></section>
+    <section className="world-member-home__hello"><FanAvatar name={creatorName} size="h-10 w-10" src={creator.avatar} /><div><b>{__msg("system.WorldReaderPage.af1a3ed2bd")} {firstName}</b><p>{publication.ownerWelcomeNote || __msg("system.WorldReaderPage.c170689152")}</p>{publication.worldWelcomeVoiceMedia?.secureUrl ? <WorldWelcomeAudio src={publication.worldWelcomeVoiceMedia.secureUrl} /> : null}</div></section>
 
     {storyPreviews.length ? <section className="world-inside-detail__stories" aria-label={__msg("social.privateStories")}>
       <h2>{__msg("system.WorldReaderPage.01cf59bc0a")} <span>{__msg("system.WorldReaderPage.0d1bb05821")} {firstName}</span></h2>
@@ -1688,7 +1697,7 @@ function WorldInsideDetailPage({ canViewMemberContent, chapters, creator, engage
                 <div><small>{item.category || __msg("system.WorldReaderPage.9a3b98b949")}</small><b>{item.title || __msg("profile.untitledSeen")}</b><em>{chapterCount} {chapterCount === 1 ? __msg("profile.chapter_09d4c7") : __msg("discover.chapters")}</em><p>{item.summary || __msg("system.WorldReaderPage.88cd8ee848")}</p></div>
               </Link>
               <div className="world-member-home__seen-chapters">
-                {(item.chapters || []).map((chapter, index) => <Link key={chapter.id || chapter.stableChapterId || index} to={experienceId ? `/seen/${experienceId}?chapter=${index + 1}&returnTo=${encodeURIComponent(`/world/${publication.id || publication._id}/inside?view=detail`)}` : "#"}><b>{String(index + 1).padStart(2, "0")}</b><span>{chapter.title || __msg("profile.chapter_7c635d", { value0: index + 1 })}</span><i>›</i></Link>)}
+                {(item.chapters || []).map((chapter, index) => <Link key={chapter.id || chapter.stableChapterId || index} to={experienceId ? `/seen/${experienceId}?chapter=${index}&chapterId=${encodeURIComponent(chapter.stableChapterId || chapter.id || "")}&returnTo=${encodeURIComponent(`/world/${publication.id || publication._id}/inside?view=detail`)}` : "#"}><b>{String(index + 1).padStart(2, "0")}</b><span>{chapter.title || __msg("profile.chapter_7c635d", { value0: index + 1 })}</span><i>›</i></Link>)}
               </div>
             </article>
           );
@@ -1696,7 +1705,7 @@ function WorldInsideDetailPage({ canViewMemberContent, chapters, creator, engage
       </div> : <p className="world-inside-detail__empty">{__msg("social.noExperiencesHaveBeenIncludedYet")}</p>}
     </section>
 
-    {bonusChapters.length ? <section className="world-member-home__bonus"><h2>{__msg("system.WorldReaderPage.b9b7d36476")} <span>{__msg("system.WorldReaderPage.3f8ecb267c")} {firstName}{__msg("system.WorldReaderPage.5e6363b4ba")}</span></h2><div>{bonusChapters.map((chapter, index) => <button key={chapter.id || index} onClick={() => navigate(`/seen/${chapter.seenId}?chapter=${chapter.chapterIndex}&returnTo=${encodeURIComponent(`/world/${publication.id || publication._id}/inside?view=detail`)}`)} type="button"><span>{String(index + 1).padStart(2, "0")}</span><b>{chapter.title || __msg("system.WorldReaderPage.d0f6c23839", { value0: index + 1 })}<small>⌁ {chapter.seenTitle} {__msg("system.WorldReaderPage.5fa0ebe473")}</small></b><FiChevronRight /></button>)}</div></section> : null}
+    {bonusChapters.length ? <section className="world-member-home__bonus"><h2>{__msg("system.WorldReaderPage.b9b7d36476")} <span>{__msg("system.WorldReaderPage.3f8ecb267c")} {firstName}{__msg("system.WorldReaderPage.5e6363b4ba")}</span></h2><div>{bonusChapters.map((chapter, index) => <button key={chapter.id || index} onClick={() => navigate(`/seen/${chapter.seenId}?chapter=${chapter.chapterIndex}&chapterId=${encodeURIComponent(chapter.chapterId || chapter.id || "")}&returnTo=${encodeURIComponent(`/world/${publication.id || publication._id}/inside?view=detail`)}`)} type="button"><span>{String(index + 1).padStart(2, "0")}</span><b>{chapter.title || __msg("system.WorldReaderPage.d0f6c23839", { value0: index + 1 })}<small>⌁ {chapter.seenTitle} {__msg("system.WorldReaderPage.5fa0ebe473")}</small></b><FiChevronRight /></button>)}</div></section> : null}
 
     <section className="world-inside-detail__comments">
       <h2>{__msg("social.comments")} {Number(engagement.commentCount || 0).toLocaleString(__uiLocale())}</h2>
@@ -2369,12 +2378,12 @@ export default function WorldReaderPage() {
         onOpenMessages={openCreatorMessages}
         onOpenStories={() => {
           setShowJoinSuccess(false);
+          navigate(`/world/${publicationId}/inside?view=detail`);
           if (privateStories.length) setActiveStory({ index: 0, stories: privateStories });
-          else navigate(`/world/${publicationId}/inside?view=detail`);
         }}
-        publication={{ ...publication, ...(memberWorldPublication || {}), privateCircles: publication.privateCircles || [] }}
+        publication={{ ...publication, ...(memberWorldPublication || {}), privateCircles: memberWorldPublication?.privateCircles || publication.privateCircles || [] }}
       /></JoinMoment>
-      {activeStory ? <WorldStoryViewer creator={creator} onClose={() => setActiveStory(null)} story={activeStory} title={publication.title} /> : null}
+      {activeStory ? <WorldStoryViewer worldId={publicationId} creator={creator} onClose={() => setActiveStory(null)} story={activeStory} title={publication.title} /> : null}
     </>;
   }
   if (insideRequested && premium && !owner && !canViewMemberContent) {
@@ -2417,9 +2426,9 @@ export default function WorldReaderPage() {
         onOpenChapter={(index) => setActiveChapterIndex(index)}
         onOpenMessages={() => openCreatorMessages()}
         onOpenStory={setActiveStory}
-        publication={{ ...publication, ...(memberWorldPublication || {}), privateCircles: publication.privateCircles || [] }}
+        publication={{ ...publication, ...(memberWorldPublication || {}), privateCircles: memberWorldPublication?.privateCircles || publication.privateCircles || [] }}
       />
-      {activeStory ? <WorldStoryViewer creator={creator} onClose={() => setActiveStory(null)} story={activeStory} title={publication.title} /> : null}
+      {activeStory ? <WorldStoryViewer worldId={publicationId} creator={creator} onClose={() => setActiveStory(null)} story={activeStory} title={publication.title} /> : null}
       {giftOpen ? <StoryGiftPicker onClose={() => setGiftOpen(false)} onSent={() => showToast(__msg("social.giftSentInMessages"))} recipient={{ id: creatorId, name: creator.name || creator.username }} sourceType="DIRECT" /> : null}
     </>;
   }
@@ -2464,7 +2473,7 @@ export default function WorldReaderPage() {
           waitingList={waitingListQuery.data}
           waitlistPending={cancelWaitingList.isPending}
         />
-        {activeStory ? <WorldStoryViewer creator={creator} onClose={() => setActiveStory(null)} story={activeStory} title={publication.title} /> : null}
+        {activeStory ? <WorldStoryViewer worldId={publicationId} creator={creator} onClose={() => setActiveStory(null)} story={activeStory} title={publication.title} /> : null}
       </>
     );
   }
@@ -3094,7 +3103,7 @@ export default function WorldReaderPage() {
       {sheet === "analytics" ? <AnalyticsSheet analytics={management.analytics} loading={managementQuery.isLoading} onClose={() => setSheet("")} publication={managedPublication} /> : null}
       {sheet === "share" ? <ShareSheet onClose={() => setSheet("")} publication={managedPublication} viewerId={viewerId} /> : null}
       {walkersOpen ? <WorldWalkersSheet loading={walkersQuery.isLoading} onClose={() => setWalkersOpen(false)} onMessage={() => { setWalkersOpen(false); navigate("/messages?tab=direct"); }} publication={managedPublication} total={walkersQuery.data?.pagination?.total || steppedInside} walkers={walkersQuery.data?.items || []} /> : null}
-      {activeStory ? <WorldStoryViewer creator={creator} onClose={() => setActiveStory(null)} story={activeStory} title={managedPublication.title} /> : null}
+      {activeStory ? <WorldStoryViewer worldId={publicationId} creator={creator} onClose={() => setActiveStory(null)} story={activeStory} title={managedPublication.title} /> : null}
       <StoryCreator
         isOpen={storyUploadSheetOpen}
         mode="compose"
@@ -3133,6 +3142,12 @@ export default function WorldReaderPage() {
       <PurchaseWorldModal onClose={() => setShowExperienceUnlock(false)} onSuccess={() => query.refetch()} open={showExperienceUnlock} publication={publication} />
       <JoinPremiumModal authenticated={Boolean(user)} onClose={() => setJoinModalOpen(false)} onRequireAuth={() => navigate("/login", { state: { from: { pathname: location.pathname, search: location.search } } })} onSuccess={async (payload) => {
         setJoinModalOpen(false);
+        if (payload?.membership) {
+          const receipt = { ...payload.membership, premiumPublication: { id: publicationId, _id: publicationId } };
+          queryClient.setQueryData(["memberships"], (current = []) => [receipt, ...current.filter(item => String(item.id || item._id) !== String(receipt.id || receipt._id))]);
+        }
+        queryClient.invalidateQueries({ queryKey: ["unified-profile"] });
+        queryClient.invalidateQueries({ queryKey: ["member-world", publicationId] });
         if (payload?.queued) {
           queryClient.setQueryData(["world-waiting-list", publicationId], payload.waitingList);
           showToast(__msg("social.youReOnTheWaitingListYourStarsAre", { value0: payload.waitingList?.position || 1 }));

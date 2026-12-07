@@ -1,3 +1,4 @@
+import MemberCommentBadge from "../../components/comments/MemberCommentBadge";
 import presenceApi from "../../api/axiosInstance";
 import { clearReadReceipts } from "../../utils/privacyPresentation";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -2276,6 +2277,7 @@ export default function MessagesPage() {
     }
   };
   const openStoryReply = async (reply, knownExpired = false) => {
+    if (reply.worldId) { navigate(`/world/${encodeURIComponent(reply.worldId)}`); return; }
     if (knownExpired) return setStoryViewer({ expired: true });
     setStoryViewer({ loading: true });
     try { setStoryViewer({ story: await storyService.getStory(reply.storyId) }); }
@@ -2419,7 +2421,7 @@ export default function MessagesPage() {
           <div className="atseen-hide-scrollbar min-h-0 flex-1 overflow-y-auto px-5 pb-10">
             <button className="mx-auto block text-center" onClick={() => participant.username && navigate(`/profile/${encodeURIComponent(participant.username)}`)} type="button">
               <span className="mx-auto block w-fit drop-shadow-[0_10px_26px_rgba(0,0,0,0.5)]"><FanAvatar name={participant.displayName} size="h-20 w-20" src={participant.avatarUrl} /></span>
-              <span className="mt-3 flex items-center justify-center gap-1 text-xl font-black tracking-tight">{participant.displayName}{participant.isVerified ? <VerifiedBadge /> : null}</span>
+              <span className="mt-3 flex items-center justify-center gap-1 text-xl font-black tracking-tight">{participant.displayName}<MemberCommentBadge author={participant} />{participant.isVerified ? <VerifiedBadge /> : null}</span>
               <span className="mt-2 flex items-center justify-center gap-2 text-[11px]"><span className="rounded-full bg-white/[0.05] px-2.5 py-1 text-atseen-text">{participant.atSeenActive ? __msg("constants.atSeen") : participant.statusLine === "At seen" ? "" : participant.statusLine || ""}</span><span className="text-atseen-muted">{liveReplyLabel}</span></span>
               <span className="mt-2 block text-[10px] font-bold text-atseen-blue">{__msg("system.MessagesPage.f4a7e4ed5b")}</span>
             </button>
