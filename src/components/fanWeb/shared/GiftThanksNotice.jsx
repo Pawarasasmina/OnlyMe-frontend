@@ -27,7 +27,7 @@ export default function GiftThanksNotice() {
   const [sheetPosition, setSheetPosition] = useState({});
   const activity = useQuery({
     queryKey: ["fan", "activity", "gift-thanks", user?.id],
-    queryFn: () => fanService.getActivity({ direction: "received", filter: "support", limit: 30, page: 1 }).then((response) => response.data.data),
+    queryFn: () => fanService.getGiftThanks({ limit: 30, page: 1 }).then((response) => response.data.data),
     enabled: Boolean(user?.id),
     refetchInterval: 5000,
     refetchIntervalInBackground: false,
@@ -60,7 +60,7 @@ export default function GiftThanksNotice() {
     // Persist before announcing so a refresh or another tab cannot replay it.
     shown.current.add(item.id);
     try { localStorage.setItem(storageKey(item), "1"); } catch { /* server acknowledgement also persists delivery */ }
-    fanService.acknowledgeActivity(item.id).catch(() => { /* local marker prevents replay if temporarily offline */ });
+    fanService.acknowledgeGiftThanks(item.id).catch(() => { /* local marker prevents replay if temporarily offline */ });
     setToastBusy(true);
     toastTimer.current = window.setTimeout(() => setToastBusy(false), 6500);
     const creator = item.relatedCreator || item.actor || {};
