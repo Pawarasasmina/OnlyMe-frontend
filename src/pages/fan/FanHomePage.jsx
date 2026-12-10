@@ -128,13 +128,16 @@ function FanHomePage() {
   const profileCity = profileQuery.data?.profile?.city || display.location || "";
   const feedLocation = filters.location;
   const selectedCountryCode = searchParams.get("country") || "";
+  const [feedToken, setFeedToken] = useState(() => `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  const refreshFeed = () => { setCursor({ scope: queryScope, page: 1 }); setFeedToken(`${Date.now()}-${Math.random().toString(36).slice(2)}`); };
   const feedParams = useMemo(() => ({
+    recommend: 1, refreshToken: feedToken,
     ...JSON.parse(queryScope),
     matchMode: "any",
     limit: 20,
     page,
     _viewerId: user?.id || user?._id || "",
-  }), [queryScope, page, user?.id, user?._id]);
+  }), [queryScope, page, user?.id, user?._id, feedToken]);
   const feedQuery = useFeedPosts(feedParams);
   const canPost = canCreateFeedPost(user);
 
@@ -181,7 +184,7 @@ function FanHomePage() {
     ...suggestedUsers.map(creatorLocation),
     ...recommendations.map(creatorLocation),
   ]), [display.location, feedPosts, profileCity, recommendations, suggestedUsers]);
-  const loading = profileQuery.isLoading || (feedQuery.isLoading && page === 1);
+  const loading = profileQuery.isLoading || (feedQuery.isLoading && page === 1 && !feedPosts.length);
 
   useEffect(() => {
     if (loading || !navigation.state?.scrollToWallFeed) return undefined;
@@ -276,6 +279,7 @@ function FanHomePage() {
             <button onClick={() => feedQuery.refetch()} type="button">{__msg("activity.retry")}</button>
           </section>
         ) : null}
+        <button aria-label="Refresh Wall recommendations" disabled={feedQuery.isFetching} onClick={refreshFeed} type="button" className="mb-3 rounded-full border border-white/10 px-3 py-2 text-sm">? Refresh</button>
         {!loading && feedQuery.isSuccess && feedState.scope === queryScope && !feedPosts.length ? <WallEmptyState
           location={feedLocation}
           type={filters.type}

@@ -72,9 +72,8 @@ function DiscoverPage() {
   const { showToast } = useFanToast();
   const viewerId = user?.id || user?._id || "";
   const { activeFilter, activeTopic, changeFilter, changeTopic } = useDiscoverFilters(viewerId);
-  // Keep the initial query key stable so returning to Discover can reuse React
-  // Query's warm cache. A token is still generated for an explicit refresh.
-  const [refreshToken, setRefreshToken] = useState("");
+  // Each visit starts a new ranking session; the token stays fixed while paging.
+  const [refreshToken, setRefreshToken] = useState(() => `${Date.now()}-${Math.random().toString(36).slice(2)}`);
   const [pullDistance, setPullDistance] = useState(0);
   const pullStart = useRef(null);
   const queryParams = useMemo(() => ({ _viewerId: viewerId, filter: activeFilter, limit: 8, refreshToken, topic: activeTopic || undefined, view: "slides" }), [activeFilter, activeTopic, refreshToken, viewerId]);
@@ -99,9 +98,8 @@ function DiscoverPage() {
   const localTonight = firstPage.localTonight || null;
   const localStoryGroups = localTonight?.storyGroups || [];
   const activeLocalStoryGroup = localStoryGroupIndex == null ? null : localStoryGroups[localStoryGroupIndex];
-  const recommendations = useMemo(() => dedupeByProfile(pages.flatMap((page) => page.recommendations || []))
-    .filter(card => !card.isFollowing && !card.following && !card.actions?.following && !card.creator?.following && !card.creator?.isFollowing)
-    .sort((left, right) => Number(String(right.creator?.status || right.status || "").toLowerCase() === "at seen") - Number(String(left.creator?.status || left.status || "").toLowerCase() === "at seen")), [pages]);
+  const recommendations = useMemo(() => dedupeByProfile(pages.flatMap((page) => (page.recommendations || []).map(card => ({ ...card, recommendationBatchId: card.recommendationBatchId || page.pagination?.batchId || "" }))))
+    .filter(card => !card.isFollowing && !card.following && !card.actions?.following && !card.creator?.following && !card.creator?.isFollowing), [pages]);
   const followingPeople = useMemo(
     () => dedupeByProfile((firstPage.following || []).filter((person) =>
       String(person?.id || person?._id || "") !== String(viewerId || "") &&

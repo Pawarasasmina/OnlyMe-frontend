@@ -19,7 +19,7 @@ test("reset removes active filter URL state", () => {
 });
 test("location links and invalid option values are handled safely", () => {
   assert.equal(readWallFilters(new URLSearchParams("city=Paris")).scope, "custom");
-  assert.equal(readWallFilters(new URLSearchParams("sort=invalid&type=invalid&topic=invalid")).sort, "recent");
+  assert.equal(readWallFilters(new URLSearchParams("sort=invalid&type=invalid&topic=invalid")).sort, "popular");
 });
 test("page merging preserves server popularity order and replaces duplicates", () => {
   const posts = mergeWallPages([{ id: "old", text: "popular" }, { id: "new", text: "recent" }], [{ id: "new", text: "updated" }, { id: "share-old" }]);

@@ -41,7 +41,7 @@ function DiscoverMasonryCard({ card, index = 0, onOpen, onQuickActions }) {
   const place = card.city || card.creator?.location?.city || String(card.location || "").split(",")[0];
   const creatorId = card.userId || card.creator?.id || card.creatorId || card.id || "";
   const topics = useMemo(() => [category].filter(Boolean), [category]);
-  const trackingRef = useRecommendationTracking({ creatorId, entityId: creatorId, entityType: "profile", position: index, topics });
+  const trackingRef = useRecommendationTracking({ batchId: card.recommendationBatchId || "", creatorId, entityId: creatorId, entityType: "profile", position: index, topics });
   const seen = card.featuredSeen || card.latestSeen;
   const world = card.world || card.featuredOffer;
   const live = String(card.creator?.status || card.status || "").toLowerCase() === "at seen";

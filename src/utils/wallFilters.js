@@ -9,7 +9,7 @@ export function readWallFilters(params) {
     type: selections(WALL_FILTER_TYPES, params.get("type")).filter(key => key !== "right_now").join(",") || "all",
     topic: selections(WALL_FILTER_TOPICS, params.get("topic")).join(",") || "all",
     rightNow: selections(WALL_FILTER_TYPES, params.get("type")).includes("right_now") || ["true", "1"].includes(params.get("rightNow")),
-    sort: allowed(WALL_FILTER_SORTS, params.get("sort"), "recent"),
+    sort: allowed(WALL_FILTER_SORTS, params.get("sort"), DEFAULT_WALL_FILTERS.sort),
     scope: ["nearby", "city", "country", "custom", "worldwide"].includes(params.get("scope")) ? params.get("scope") : location ? "custom" : "worldwide",
     location,
     near: params.get("near") || "",

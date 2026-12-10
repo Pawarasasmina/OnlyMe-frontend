@@ -1494,6 +1494,7 @@ export default function SeenFeedPage() {
   const unreadActivityCount = useUnreadActivityCount(Boolean(user));
   const queryClient = useQueryClient();
   const feedKey = ["seen-feed", tab, user?.id || "guest"];
+  const feedToken = useRef("");
   const loadMoreRef = useRef(null);
   const query = useInfiniteQuery({
     queryKey: feedKey,
@@ -1501,7 +1502,10 @@ export default function SeenFeedPage() {
     // The mobile feed renders one Seen at a time. A smaller first page avoids
     // waiting for 30 fully serialized publications before showing content;
     // infinite pagination continues loading the remainder below.
-    queryFn: ({ pageParam }) => publicationService.listPublishedSeens({ fast: 1, limit: 12, tab, page: pageParam }).then((response) => response.data.data),
+    queryFn: ({ pageParam, signal }) => {
+      const token = pageParam === 1 || !feedToken.current ? `${Date.now()}-${Math.random().toString(36).slice(2)}` : feedToken.current;
+      return publicationService.listPublishedSeens({ fast: 1, recommend: 1, refreshToken: token, limit: 12, tab, page: pageParam }, { signal }).then(response => { feedToken.current = token; return response.data.data; });
+    },
     getNextPageParam: nextSeenFeedPage,
     // A public feed can recover after an expired optional session cookie is
     // discarded. Do not leave a previous 401 cached for the whole app visit.
@@ -1621,7 +1625,12 @@ export default function SeenFeedPage() {
     setPullDistance(distance);
   };
   const endPull = () => {
-    if (pullDistance >= 72 && !query.isRefetching) void query.refetch();
+    if (pullDistance >= 72 && !query.isRefetching) {
+      // A refresh starts at page one; do not refetch every page the reader has
+      // already scrolled through before delivering the new first screen.
+      queryClient.setQueryData(feedKey, current => current ? { ...current, pages: current.pages.slice(0, 1), pageParams: current.pageParams.slice(0, 1) } : current);
+      void query.refetch();
+    }
     pullStart.current = null;
     setPullDistance(0);
   };
@@ -1656,7 +1665,7 @@ export default function SeenFeedPage() {
       key={tab}
       transition={reduceMotion ? { duration: 0 } : { duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
     >
-      {items.map((item, index) => ["WORLD", "PREMIUM_WORLD"].includes(item.kind) ? <article className="my-4 rounded-3xl border border-white/10 bg-[#151b25] p-6 text-white" key={item.id}><p className="text-xs font-bold uppercase text-[#9CCBFF]">New World</p><h2 className="mt-2 text-xl font-black">{item.title}</h2><p className="mt-2 text-sm text-white/60">{item.summary || item.description || `Explore ${item.creator?.name || item.creator?.username || "this creator"}'s World`}</p><Link className="mt-4 inline-flex rounded-xl bg-[#9CCBFF] px-4 py-2 font-bold text-slate-950" to={`/world/${encodeURIComponent(item.id)}`}>Explore World</Link></article> : <SeenFeedItem animateOnScroll={index > 0} batchId={query.data?.pages?.[0]?.recommendation?.batchId || ""} currentUser={user} item={item} key={item.id} onFeedMove={moveFeedItem} onFeedRemove={removeFeedItem} onFeedRemoveByCreator={removeFeedItemsByCreator} onFeedReplace={replaceFeedItem} onFeedUpdate={updateFeedItem} position={index} />)}
+      {items.map((item, index) => ["WORLD", "PREMIUM_WORLD"].includes(item.kind) ? <article className="my-4 rounded-3xl border border-white/10 bg-[#151b25] p-6 text-white" key={item.id}><p className="text-xs font-bold uppercase text-[#9CCBFF]">New World</p><h2 className="mt-2 text-xl font-black">{item.title}</h2><p className="mt-2 text-sm text-white/60">{item.summary || item.description || `Explore ${item.creator?.name || item.creator?.username || "this creator"}'s World`}</p><Link className="mt-4 inline-flex rounded-xl bg-[#9CCBFF] px-4 py-2 font-bold text-slate-950" to={`/world/${encodeURIComponent(item.id)}`}>Explore World</Link></article> : <SeenFeedItem animateOnScroll={index > 0} batchId={query.data?.pages?.find(page => page.items?.some(entry => entry.id === item.id))?.recommendation?.batchId || ""} currentUser={user} item={item} key={item.id} onFeedMove={moveFeedItem} onFeedRemove={removeFeedItem} onFeedRemoveByCreator={removeFeedItemsByCreator} onFeedReplace={replaceFeedItem} onFeedUpdate={updateFeedItem} position={index} />)}
       {hasNextPage ? <div className="seen-feed-error" ref={loadMoreRef}>
         {isFetchNextPageError ? <p>{__msg("social.couldnTLoadMoreSeens")}</p> : null}
         <button disabled={isFetchingNextPage} onClick={() => fetchNextPage()} type="button">{isFetchingNextPage ? __msg("social.loadingMoreSeens") : isFetchNextPageError ? __msg("discover.tryAgain") : __msg("social.loadMoreSeens")}</button>
