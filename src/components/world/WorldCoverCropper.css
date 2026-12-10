@@ -1,0 +1,15 @@
+.world-cover-cropper{box-sizing:border-box;width:min(640px,calc(100vw - 24px));max-height:94dvh;margin:auto;padding:24px;border:1px solid #29313b;border-radius:22px;background:#0a0d10;color:#fff;overflow:auto;overscroll-behavior:contain}
+.world-cover-cropper::backdrop{background:#000b}
+.world-cover-cropper header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:24px}
+.world-cover-cropper h2{font-size:18px;font-weight:700;margin:0}
+.world-cover-cropper p{color:#a0a8b3;font-size:12px;text-align:center;margin:10px 0}
+.world-cover-cropper button{min-height:44px;padding:8px 12px;color:#9ccbff;cursor:pointer}
+.world-cover-cropper button:disabled{opacity:.5;cursor:wait}
+.world-cover-crop-frame{position:relative;aspect-ratio:16/9;overflow:hidden;background:#000;margin:24px 0;touch-action:none;user-select:none;cursor:grab}
+.world-cover-crop-frame:active{cursor:grabbing}
+.world-cover-crop-frame:focus-visible{outline:2px solid #9ccbff;outline-offset:4px}
+.world-cover-crop-grid{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to right,transparent calc(33.333% - .5px),#ffffff50 33.333%,transparent calc(33.333% + .5px),transparent calc(66.666% - .5px),#ffffff50 66.666%,transparent calc(66.666% + .5px)),linear-gradient(to bottom,transparent calc(33.333% - .5px),#ffffff50 33.333%,transparent calc(33.333% + .5px),transparent calc(66.666% - .5px),#ffffff50 66.666%,transparent calc(66.666% + .5px))}
+.world-cover-cropper .world-cover-crop-save{display:block;width:100%;margin-top:20px;border-radius:14px;background:#9ccbff;color:#0a0c0f;font-size:15px;font-weight:700}
+.world-cover-cropper .world-cover-crop-error{color:#ff969d}
+
+.world-cover-trim h3{font-size:13px;margin:18px 0 12px}.world-cover-trim-track{height:48px;position:relative;background:#202b38;border-radius:8px;touch-action:none}.world-cover-trim-track>span{position:absolute;height:100%;border:3px solid #9ccbff;background:#9ccbff33;pointer-events:none;box-sizing:border-box}.world-cover-trim-track input{position:absolute;inset:0;width:100%;height:100%;margin:0;background:transparent;appearance:none;pointer-events:none}.world-cover-trim-track input::-webkit-slider-thumb{appearance:none;width:16px;height:48px;border-radius:4px;background:#9ccbff;border:2px solid #fff;pointer-events:auto;cursor:ew-resize}.world-cover-trim-track input::-moz-range-thumb{width:14px;height:44px;border-radius:4px;background:#9ccbff;border:2px solid #fff;pointer-events:auto;cursor:ew-resize}.world-cover-trim-actions{display:flex;justify-content:space-between}

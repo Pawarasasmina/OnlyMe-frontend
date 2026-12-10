@@ -1,3 +1,4 @@
+import WorldCoverCropper from "../../components/world/WorldCoverCropper";
 import { getLocale as __uiLocale } from "../../i18n/runtime.js";
 import { systemMessage as __systemMessage } from "../../i18n/runtime.js";
 import { useLanguage as __useUiLanguage } from "../../hooks/useLanguage.js";
@@ -978,7 +979,7 @@ export default function WorldPublishingPage({ experience = false, publicationId 
     return () => window.clearTimeout(timer);
   }, [creationStarted, saving, storyPreviews, uploading]);
 
-  const uploadCover = async (file) => {
+  const uploadCover = async (file, crop, trim) => {
     if (!file) return;
     const requestEditVersion = worldEditVersionRef.current;
     const localPreview = file.type.startsWith("image/") ? URL.createObjectURL(file) : "";
@@ -990,16 +991,18 @@ export default function WorldPublishingPage({ experience = false, publicationId 
       const draft = await ensureDraft(world, requestEditVersion);
       const response = experience
         ? await api.uploadMedia(draft.id, file, { purpose: "COVER", statusVersion: draft.statusVersion })
-        : await api.uploadWorldCover(draft.id, file);
+        : await api.uploadWorldCover(draft.id, file, undefined, crop, trim);
       const uploadedPublication = experience ? response.data.data.publication : response.data.data;
       if (uploadedPublication?.coverMedia?.secureUrl) {
         setWorld((current) => ({ ...current, id: current.id || draft.id, coverMedia: uploadedPublication.coverMedia, statusVersion: uploadedPublication.statusVersion, draftVersion: uploadedPublication.draftVersion }));
       }
       await refreshWorld(draft.id, requestEditVersion);
       setNotice(__msg("creator.coverSaved"));
+      return true;
     } catch (requestError) {
       setError(publicationError(requestError));
       setNotice(__msg("creator.coverUploadFailed"));
+      return false;
     } finally {
       setUploading(false);
       setCoverPreviewUrl("");
@@ -1078,6 +1081,8 @@ export default function WorldPublishingPage({ experience = false, publicationId 
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
+
+    if (!experience) { setCropTarget({ kind: "world", file, url: URL.createObjectURL(file) }); return; }
 
     if (file.type.startsWith("image/")) {
       setCropTarget({ kind: "cover", url: URL.createObjectURL(file) });
@@ -1324,6 +1329,11 @@ export default function WorldPublishingPage({ experience = false, publicationId 
   const closeImageCrop = () => {
     if (cropTarget?.url) URL.revokeObjectURL(cropTarget.url);
     setCropTarget(null);
+  };
+
+  const saveAdjustedWorldCover = async (crop, trim) => {
+    if (await uploadCover(cropTarget.file, crop, trim)) closeImageCrop();
+    else throw new Error("Could not save this cover. Please retry.");
   };
 
   const useAdjustedImage = (file) => {
@@ -1573,7 +1583,7 @@ export default function WorldPublishingPage({ experience = false, publicationId 
 
   if (activePlanetEditorChapter) return (
     <>
-      {cropTarget ? <ProfileImageCropper kind={cropTarget.kind} onCancel={closeImageCrop} onSave={useAdjustedImage} source={cropTarget.url} /> : null}
+      {cropTarget ? cropTarget.kind === "world" ? <WorldCoverCropper file={cropTarget.file} onCancel={closeImageCrop} onSave={saveAdjustedWorldCover} /> : <ProfileImageCropper kind={cropTarget.kind} onCancel={closeImageCrop} onSave={useAdjustedImage} source={cropTarget.url} /> : null}
       <SeenChapterEditor
         key={activePlanetEditorChapter.stableChapterId || activeChapter}
         busy={chapterSaving}
@@ -1611,7 +1621,7 @@ export default function WorldPublishingPage({ experience = false, publicationId 
 
   if (experience && creationStarted && experienceStep === 1) return (
     <article className="experience-first-step">
-      {cropTarget ? <ProfileImageCropper kind={cropTarget.kind} onCancel={closeImageCrop} onSave={useAdjustedImage} saving={uploading} source={cropTarget.url} /> : null}
+      {cropTarget ? cropTarget.kind === "world" ? <WorldCoverCropper file={cropTarget.file} onCancel={closeImageCrop} onSave={saveAdjustedWorldCover} /> : <ProfileImageCropper kind={cropTarget.kind} onCancel={closeImageCrop} onSave={useAdjustedImage} saving={uploading} source={cropTarget.url} /> : null}
       {videoTrimFile ? <VideoTrimSheet enableCrop file={videoTrimFile} limitSeconds={videoTrimFile.limitSeconds || 30} onCancel={() => { URL.revokeObjectURL(videoTrimFile.url); setVideoTrimFile(null); }} onUpload={async (file) => { if (videoTrimFile.target === "chapter") await uploadChapterMedia("VIDEO", file, videoTrimFile.metadata || {}); else await addStoryPreview({ file, caption: __msg("creator.previewVideo"), replaceId: videoTrimFile.replaceId }); URL.revokeObjectURL(videoTrimFile.url); setVideoTrimFile(null); }} /> : null}
       {voiceSheetOpen ? <ExperienceVoiceSheet onClose={() => setVoiceSheetOpen(false)} onSave={(file) => { const voice = storyPreviews.find((item) => item.file?.type?.startsWith("audio/") || ["AUDIO", "VOICE"].includes(item.media?.mediaType)); return addStoryPreview({ file, caption: __msg("creator.voiceHello"), replaceId: voice?.id || "" }); }} onUploadFile={() => voiceInputRef.current?.click()} /> : null}
       <header><button aria-label={__msg("discover.back")} onClick={leaveComposer} type="button"><FiArrowLeft /></button><div><h1>{__msg("creator.nameYourExperience")}</h1><p>{__msg("creator.aStageOfLifeWithABeginningAndA")}</p></div><button className="experience-first-preview" onClick={previewExperience} type="button"><FiEye /> {__msg("admin.preview")}</button></header>
@@ -1634,7 +1644,7 @@ export default function WorldPublishingPage({ experience = false, publicationId 
         <p className="experience-field-label">{__msg("creator.cover_183bb4")}</p>
         <div className="experience-cover-line"><div className="experience-cover-wrap"><button className="experience-cover-preview" onClick={() => coverInputRef.current?.click()} type="button">{coverUrl ? <img alt={__msg("creator.experienceCover")} src={coverUrl} /> : uploading ? <FiLoader className="world-story-upload-spinner" /> : <FiPlus />}</button>{coverUrl ? <button aria-label={__msg("creator.removeCoverImage")} className="experience-media-remove" disabled={uploading} onClick={removeCover} type="button"><FiX /></button> : null}</div><div><button className="experience-outline-pill" disabled={uploading} onClick={() => coverInputRef.current?.click()} type="button">{uploading ? __msg("creator.uploading") : coverUrl ? __msg("creator.replace") : __msg("creator.upload_630cc6")}</button><small>{coverUrl ? __msg("creator.coverAddedShownOnTheCardAndInside") : __msg("creator.1691280pxShownOnTheCardAndInside")}</small></div></div>
         <button className="experience-generate-cover" disabled={uploading} onClick={generateExperienceCover} type="button">{__msg("creator.generateFromTitle")}</button><small className="experience-another-look">{__msg("creator.anotherTapAnotherLook")}</small>
-        <input accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={requestCoverUpload} ref={coverInputRef} type="file" />
+        <input accept={experience ? "image/jpeg,image/png,image/webp" : "image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm"} className="sr-only" onChange={requestCoverUpload} ref={coverInputRef} type="file" />
 
         <p className="experience-field-label">{__msg("creator.previewTheTrustLayer")}</p>
         <p className="experience-trust-copy">{__msg("creator.oneShortVideoOfYouRealPhotosWorldsWith")}</p>
@@ -1713,7 +1723,7 @@ export default function WorldPublishingPage({ experience = false, publicationId 
 
   if (experience && creationStarted && experienceStep === 3) return (
     <article className="experience-final-preview experience-final-review">
-      {cropTarget ? <ProfileImageCropper kind={cropTarget.kind} onCancel={closeImageCrop} onSave={useAdjustedImage} saving={uploading} source={cropTarget.url} /> : null}
+      {cropTarget ? cropTarget.kind === "world" ? <WorldCoverCropper file={cropTarget.file} onCancel={closeImageCrop} onSave={saveAdjustedWorldCover} /> : <ProfileImageCropper kind={cropTarget.kind} onCancel={closeImageCrop} onSave={useAdjustedImage} saving={uploading} source={cropTarget.url} /> : null}
       <header><button aria-label={__msg("creator.backToChapters")} onClick={() => { const index = Math.max(0, chapters.length - 1); setExperienceStep(2); setActiveChapter(index); setChapterStory(chapterStoryText(chapters[index])); setChapterStatus("Draft saved"); }} type="button"><FiArrowLeft /></button><div><h1>{__msg("creator.oneLastLook")}</h1><p>{__msg("creator.exactlyWhatPeopleWillSee")}</p></div><aside><button className="experience-final-preview-button" onClick={previewExperience} type="button"><FiEye /> {__msg("admin.preview")}</button><button className="experience-final-save-later" disabled={saving} onClick={saveDraft} type="button">{saving ? __msg("financial.saving") : __msg("creator.saveForLater")}</button></aside></header>
       <ExperienceProgress step={3} />
       <main>
@@ -1731,7 +1741,7 @@ export default function WorldPublishingPage({ experience = false, publicationId 
             {coverUrl ? <img alt={__msg("creator.experienceCover")} src={coverUrl} /> : <FiPlus />}
             <span>{uploading ? __msg("creator.uploading") : coverUrl ? __msg("profile.changeCover") : __msg("creator.addCover")}</span>
           </button>
-          <input accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={requestCoverUpload} ref={coverInputRef} type="file" />
+          <input accept={experience ? "image/jpeg,image/png,image/webp" : "image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm"} className="sr-only" onChange={requestCoverUpload} ref={coverInputRef} type="file" />
           <label><span>{__msg("content.title")}</span><input maxLength={120} onChange={(event) => updateWorld({ title: event.target.value })} placeholder={__msg("creator.nameYourExperience")} value={world.title} /></label>
           <label><span>{__msg("content.description")}</span><textarea maxLength={300} onChange={(event) => updateWorld({ description: event.target.value, experiencePath: event.target.value, summary: event.target.value })} placeholder={__msg("creator.whatJourneyWillPeopleTake")} rows={3} value={world.experiencePath || ""} /></label>
           <div className="experience-final-settings-grid">
@@ -1772,7 +1782,7 @@ export default function WorldPublishingPage({ experience = false, publicationId 
           {coverUrl ? <img alt={__msg("creator.experienceCover")} src={coverUrl} /> : <><FiPlus /><span>{__msg("creator.addCoverSquareCropRecommended")}</span></>}
           {uploading ? <FiLoader className="world-story-upload-spinner" /> : null}
         </button>
-        <input accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={requestCoverUpload} ref={coverInputRef} type="file" />
+        <input accept={experience ? "image/jpeg,image/png,image/webp" : "image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm"} className="sr-only" onChange={requestCoverUpload} ref={coverInputRef} type="file" />
         <input className="experience-form-input" maxLength={120} onChange={(event) => updateWorld({ title: event.target.value })} placeholder={__msg("content.title")} value={world.title} />
         <textarea className="experience-form-input" maxLength={300} onChange={(event) => updateWorld({ description: event.target.value, summary: event.target.value.slice(0, 300) })} placeholder={__msg("content.description")} value={world.description} />
         <div className="experience-inline-fields">
@@ -1819,7 +1829,7 @@ export default function WorldPublishingPage({ experience = false, publicationId 
 
   return (
     <>
-    {cropTarget ? <ProfileImageCropper kind={cropTarget.kind} onCancel={closeImageCrop} onSave={useAdjustedImage} saving={uploading} source={cropTarget.url} /> : null}
+    {cropTarget ? cropTarget.kind === "world" ? <WorldCoverCropper file={cropTarget.file} onCancel={closeImageCrop} onSave={saveAdjustedWorldCover} /> : <ProfileImageCropper kind={cropTarget.kind} onCancel={closeImageCrop} onSave={useAdjustedImage} saving={uploading} source={cropTarget.url} /> : null}
     <article className="world-prototype-page world-publish-page">
       <header className="world-prototype-top">
         <button aria-label={__msg("discover.back")} onClick={() => nav(-1)} type="button"><FiArrowLeft /></button>

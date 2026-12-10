@@ -12,7 +12,7 @@ export const publicationService = {
   updateWorldManagement: (id, payload) => axiosInstance.patch(`/publications/mine/${id}/world-management`, payload),
   getWorldPricing: (id) => axiosInstance.get(`/publications/mine/${id}/world-pricing`),
   updateWorldPricing: (id, monthlyStars) => axiosInstance.patch(`/publications/mine/${id}/world-pricing`, { monthlyStars }),
-  uploadWorldCover: (id, file, onProgress) => { const body = new FormData(); body.append("file", file); return axiosInstance.post(`/publications/mine/${id}/world-management/cover`, body, { onUploadProgress: (event) => onProgress?.(event.total ? Math.round(event.loaded * 100 / event.total) : 0) }); },
+  uploadWorldCover: (id, file, onProgress, crop, trim) => { const body = new FormData(); body.append("file", file); if (crop) body.append("coverCrop", JSON.stringify(crop)); if (trim) body.append("coverTrim", JSON.stringify(trim)); return axiosInstance.post(`/publications/mine/${id}/world-management/cover`, body, { onUploadProgress: (event) => onProgress?.(event.total ? Math.round(event.loaded * 100 / event.total) : 0) }); },
   removeWorldCover: (id) => axiosInstance.delete(`/publications/mine/${id}/world-management/cover`),
   uploadWorldWelcomeVoice: (id, file, onProgress) => { const body = new FormData(); body.append("file", file); return axiosInstance.post(`/publications/mine/${id}/world-management/welcome-voice`, body, { onUploadProgress: (event) => onProgress?.(event.total ? Math.round(event.loaded * 100 / event.total) : 0) }); },
   removeWorldWelcomeVoice: (id) => axiosInstance.delete(`/publications/mine/${id}/world-management/welcome-voice`),

@@ -1,3 +1,4 @@
+import WorldCoverCropper from "../../components/world/WorldCoverCropper";
 import { getLocale as __uiLocale } from "../../i18n/runtime.js";
 import { systemMessage as __systemMessage } from "../../i18n/runtime.js";
 import { useLanguage as __useUiLanguage } from "../../hooks/useLanguage.js";
@@ -775,8 +776,10 @@ function SeatsSheet({ busy, management, onClose, onOpenPrice, onOpenWave }) {
 }
 
 function CoverSheet({ busy, error, onClose, onUpload, publication, progress }) {
+  const [selectedFile, setSelectedFile] = useState(null);
   __useUiLanguage();
   const inputRef = useRef(null);
+  if (selectedFile) return <WorldCoverCropper file={selectedFile} onCancel={() => setSelectedFile(null)} onSave={(crop, trim) => onUpload(selectedFile, crop, trim)} />;
   return (
     <BottomSheet labelledBy="world-cover-title" onClose={onClose}>
       <section className="world-cover-sheet">
@@ -786,7 +789,7 @@ function CoverSheet({ busy, error, onClose, onUpload, publication, progress }) {
           {publication?.coverMedia?.secureUrl ? (publication.coverMedia.mediaType === "VIDEO" || publication.coverMedia.resourceType === "video" ? <video controls playsInline src={publication.coverMedia.secureUrl} /> : <img alt={__msg("discover.cover", { value0: publication.title })} src={publication.coverMedia.secureUrl} />) : <span>{PLANET}</span>}
         </div>
       </section>
-      <input accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" className="hidden" onChange={(event) => event.target.files?.[0] && onUpload(event.target.files[0])} ref={inputRef} type="file" />
+      <input accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) setSelectedFile(file); }} ref={inputRef} type="file" />
       {error ? <p className="world-sheet-error">{__systemMessage(error)}</p> : null}
       <button className="world-cover-upload" disabled={busy} onClick={() => inputRef.current?.click()} type="button"><FiUpload /> {busy ? __msg("social.uploading", { value0: progress || 0 }) : __msg("social.uploadImageOrVideo")}</button>
     </BottomSheet>
@@ -2185,7 +2188,7 @@ export default function WorldReaderPage() {
     onError: (error) => showToast(error?.response?.data?.message || (experienceArchived ? __msg("social.experienceCouldNotBePutBackOnSale") : __msg("social.experienceCouldNotBeRemovedFromSale"))),
   });
   const coverUpload = useMutation({
-    mutationFn: (file) => api.uploadWorldCover(publicationId, file, setCoverProgress),
+    mutationFn: ({ file, crop, trim }) => api.uploadWorldCover(publicationId, file, setCoverProgress, crop, trim),
     onSuccess: async () => {
       await Promise.all([query.refetch(), managementQuery.refetch()]);
       setSheet("");
@@ -3064,7 +3067,7 @@ export default function WorldReaderPage() {
         />
       ) : null}
       {sheet === "seats" ? <SeatsSheet busy={waveMutation.isPending} management={management} onClose={() => setSheet("")} onOpenPrice={() => setSheet("price")} onOpenWave={() => waveMutation.mutate()} /> : null}
-      {sheet === "cover" ? <CoverSheet busy={coverUpload.isPending} error={coverUpload.error?.response?.data?.message} onClose={() => setSheet("")} onUpload={(file) => coverUpload.mutate(file)} progress={coverProgress} publication={managedPublication} /> : null}
+      {sheet === "cover" ? <CoverSheet busy={coverUpload.isPending} error={coverUpload.error?.response?.data?.message} onClose={() => setSheet("")} onUpload={(file, crop, trim) => coverUpload.mutateAsync({ file, crop, trim })} progress={coverProgress} publication={managedPublication} /> : null}
       {sheet === "access" ? <ExperienceAccessSheet data={accessLinkQuery.data} error={accessLinkQuery.error?.response?.data?.message || (accessLinkQuery.isError ? "The access-link service could not be reached." : "")} loading={accessLinkQuery.isLoading || accessLinkQuery.isFetching} onClose={() => setSheet("")} onCopy={async () => { try { await copyToClipboard(accessLinkQuery.data?.url || ""); showToast(__msg("social.accessLinkCopied")); } catch { showToast(__msg("social.accessLinkCouldNotBeCopied")); } }} onDecide={(requestId, approved) => accessDecision.mutate({ requestId, approved })} onRetry={() => accessLinkQuery.refetch()} pendingId={accessDecision.isPending ? accessDecision.variables?.requestId : ""} /> : null}
       {sheet === "include" ? <IncludeExperienceSheet busyId={experienceBusyId} experiences={ownerExperiences.data || []} included={includedExperiences} onClose={() => setSheet("")} onCreate={() => navigate(`/create/seen?returnTo=${encodeURIComponent(`/world/${publicationId}?edit=1&worldPanel=include`)}`)} onToggle={toggleExperience} /> : null}
       {sheet === "moderators" ? (

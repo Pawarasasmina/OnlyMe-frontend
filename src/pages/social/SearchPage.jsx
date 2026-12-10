@@ -3,7 +3,7 @@ import { msg as __msg } from "../../i18n/runtime.js";
 import { useLanguage as __useUiLanguage } from "../../hooks/useLanguage.js";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import SearchDefaultState from "../../components/search/SearchDefaultState";
 import SearchInput from "../../components/search/SearchInput";
 import {
@@ -36,24 +36,27 @@ function validType(value) {
   return SEARCH_TYPES.some((item) => item.id === value) ? value : "all";
 }
 
-function paramsObject(searchParams) {
+function paramsObject(searchParams, origin) {
+  const from = origin || searchParams.get("from") || "discover";
+  const defaultType = from === "seen" ? "seens" : from === "wall" ? "wall_notes" : "all";
   return {
     q: searchParams.get("q") || "",
-    type: validType(searchParams.get("type") || "all"),
+    type: validType(searchParams.get("type") || defaultType),
     category: searchParams.get("category") || "",
     location: searchParams.get("location") || "",
     sort: searchParams.get("sort") || "relevant",
     cursor: searchParams.get("cursor") || "",
-    from: searchParams.get("from") || "discover",
+    from,
   };
 }
 
-function SearchPage() {
+function SearchPage({ origin }) {
   __useUiLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const inputRef = useRef(null);
-  const current = paramsObject(searchParams);
+  const current = paramsObject(searchParams, origin);
   const [draft, setDraft] = useState(current.q);
   const debouncedDraft = useDebouncedValue(draft, 300);
   const normalizedDebounced = normalizeSearchInput(debouncedDraft);
@@ -76,8 +79,8 @@ function SearchPage() {
     if (nextQuery) next.set("q", nextQuery);
     else next.delete("q");
     next.delete("cursor");
-    setSearchParams(next, { replace: true });
-  }, [current.q, debouncedDraft, searchParams, setSearchParams]);
+    setSearchParams(next, { replace: true, state: location.state });
+  }, [current.q, debouncedDraft, searchParams, setSearchParams, location.state]);
 
   const defaultsQuery = useQuery({
     queryKey: ["search", "defaults"],
@@ -115,7 +118,7 @@ function SearchPage() {
     if (value) next.set(key, value);
     else next.delete(key);
     next.delete("cursor");
-    setSearchParams(next);
+    setSearchParams(next, { state: location.state });
   }
 
   function clearFilters() {
@@ -124,7 +127,7 @@ function SearchPage() {
     next.delete("location");
     next.set("sort", "relevant");
     next.delete("cursor");
-    setSearchParams(next);
+    setSearchParams(next, { state: location.state });
   }
 
   function runImmediate(nextQuery, nextType = searchType) {
@@ -132,10 +135,11 @@ function SearchPage() {
     const next = new URLSearchParams(searchParams);
     if (clean) next.set("q", clean);
     else next.delete("q");
-    next.set("type", nextType || "all");
+    const defaultType = current.from === "seen" ? "seens" : current.from === "wall" ? "wall_notes" : "all";
+    next.set("type", clean ? nextType || defaultType : defaultType);
     next.delete("cursor");
     setDraft(clean);
-    setSearchParams(next);
+    setSearchParams(next, { state: location.state });
   }
 
   function handleKeyDown(event) {
@@ -152,6 +156,7 @@ function SearchPage() {
   function renderResults() {
     if (!hasSearch && draft.trim().length === 1) return <SearchPromptState />;
     if (!hasSearch) {
+      if (defaultsQuery.isError) return <SearchErrorState error={defaultsQuery.error} onRetry={() => defaultsQuery.refetch()} />;
       return <SearchDefaultState defaults={defaultsQuery.data} loading={defaultsQuery.isLoading} onSearch={runImmediate} priority={priority} selectedType={searchType} />;
     }
     if (searchQuery.isLoading) return <SearchSkeleton />;
@@ -159,17 +164,17 @@ function SearchPage() {
     if (!totalCount) {
       const typeLabel = searchType === "all" ? "results" : SEARCH_TYPES.find((item) => item.id === searchType)?.label || "results";
       return (
-        <SearchEmptyState
+        <><SearchEmptyState
           onClearFilters={clearFilters}
           onExploreWorlds={() => updateParam("type", "worlds")}
           onSearchAll={() => updateParam("type", "all")}
           query={normalizedDebounced || current.category || current.location}
           typeLabel={typeLabel}
-        />
+        />{current.from === "wall" ? <button className="mt-4 text-sm font-bold text-atseen-blue" type="button" onClick={() => navigate(`/wall?compose=note&question=${encodeURIComponent(normalizedDebounced)}`)}>{__msg("social.askAQuestion")}</button> : null}</>
       );
     }
     if (searchQuery.data?.sections) {
-      return searchType === "all" ? <SearchAllResults sections={searchQuery.data.sections} /> : <SearchTypedResults items={searchQuery.data.sections[searchType]?.items || []} />;
+      return searchType === "all" ? <SearchAllResults sections={searchQuery.data.sections} priority={priority} /> : <SearchTypedResults items={searchQuery.data.sections[searchType]?.items || []} />;
     }
     return (
       <>
@@ -188,7 +193,7 @@ function SearchPage() {
       <SearchInput
         activeSuggestionId=""
         hasFilters={Boolean(current.category || current.location || current.sort !== "relevant")}
-        onBack={() => navigate(-1)}
+        onBack={() => current.from === "wall" ? navigate(location.state?.wallReturnTo?.startsWith("/wall?") ? location.state.wallReturnTo : "/wall") : navigate(-1)}
         onChange={(value) => setDraft(value.slice(0, 100))}
         onClear={() => runImmediate("")}
         onFilterToggle={() => {}}

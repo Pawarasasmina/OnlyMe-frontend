@@ -280,9 +280,9 @@ export function SearchSection({ data, type, preview = false }) {
   );
 }
 
-export function SearchAllResults({ sections = {} }) {
+export function SearchAllResults({ sections = {}, priority = "people" }) {
   __useUiLanguage();
-  const sectionOrder = ["people", "seens", "wall_notes", "worlds"]
+  const sectionOrder = [priority, "people", "seens", "wall_notes", "worlds"]
     .filter((type, index, items) => items.indexOf(type) === index);
   return (
     <div aria-live="polite">
