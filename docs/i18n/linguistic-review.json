@@ -2058,8 +2058,8 @@
         },
         {
           "key": "public.browseCreatorsOnOnlymeAndDiscoverTheirExclusiveContent",
-          "source": "Browse creators on OnlyMe and discover their exclusive content.",
-          "translation": "Navegue os criadores no OnlyMe e descubra seu conteúdo exclusivo.",
+          "source": "Browse creators on @seen and discover their exclusive content.",
+          "translation": "Navegue os criadores no @seen e descubra seu conteúdo exclusivo.",
           "reasons": [
             "Check informal address / regional vocabulary in context"
           ]
@@ -13204,8 +13204,8 @@
         },
         {
           "key": "fan.sharedAnOnlymePost",
-          "source": "Shared an OnlyMe post",
-          "translation": "Teilen Sie einen OnlyMe Post",
+          "source": "Shared an @seen post",
+          "translation": "Teilen Sie einen @seen Post",
           "reasons": [
             "Check informal address / regional vocabulary in context"
           ]
@@ -13804,8 +13804,8 @@
         },
         {
           "key": "public.browseCreatorsOnOnlymeAndDiscoverTheirExclusiveContent",
-          "source": "Browse creators on OnlyMe and discover their exclusive content.",
-          "translation": "Besuchen Sie die Kreatoren auf OnlyMe und entdecken Sie ihre exklusiven Inhalte.",
+          "source": "Browse creators on @seen and discover their exclusive content.",
+          "translation": "Besuchen Sie die Kreatoren auf @seen und entdecken Sie ihre exklusiven Inhalte.",
           "reasons": [
             "Check informal address / regional vocabulary in context"
           ]
