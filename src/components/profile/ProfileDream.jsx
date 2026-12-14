@@ -520,10 +520,15 @@ export default function ProfileDream({ capabilities, profile, role }) {
     try {
       await (action === "complete" ? dreamService.completeMine(dream.id, dream.version) : dreamService.removeMine(dream.id, dream.version));
       update();
-    } catch {
+    } catch (error) {
+      // B23: "came true" needs a photo — show the server's reason instead of failing silently.
+      if (error?.response?.data?.message) alert(error.response.data.message);
       query.refetch();
     }
   };
+  const reviewText = dream?.status === "ACTIVE" && dream.reviewStatus && dream.reviewStatus !== "APPROVED"
+    ? (capabilities.isOwner ? (dream.reviewStatus === "REJECTED" ? "Your Dream needs changes. Edit it to send it for review again." : "In review — gifts open once it's approved.") : "Gifts open once this Dream is reviewed.")
+    : "";
 
   const sharePayload = dream ? { contentType: "dream", contentId: dream.id, title: [dream.emoji || SPARKLE, dream.title].join(" "), previewText: dream.reason, imageUrl: resolveMediaUrl(dream.photo?.url), author: { id: profile.ownerUserId, name: profile.displayName || profile.username, username: profile.username, avatar: profile.avatar }, route: `/profile/${encodeURIComponent(profile.username)}?dream=${encodeURIComponent(dream.id)}` } : null;
   const shareDream = () => { setMenuOpen(false); setShareOpen(true); };
@@ -548,6 +553,7 @@ export default function ProfileDream({ capabilities, profile, role }) {
       </div>
       <div className="profile-dream-panel">
         <DreamEntryRow dream={dream} isOwner={capabilities.isOwner} onCreate={() => navigate("/profile/dream")} onMenu={() => setMenuOpen(true)} onSupport={() => setPicker(true)} progress={progress} />
+        {reviewText ? <p className="dream-review-note" style={{ fontSize: 12, opacity: 0.75, marginTop: 6 }}>{reviewText}</p> : null}
       </div>
 
       {picker ? <GiftPicker creatorName={profile?.displayName || profile?.username || "This creator"} dream={baseDream} gifts={gifts} onClose={() => setPicker(false)} /> : null}

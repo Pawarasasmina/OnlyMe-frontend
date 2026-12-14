@@ -107,6 +107,12 @@ const JoinedInvitationsPage = lazyPage("../pages/social/JoinedInvitationsPage");
 const ArchivePage = lazyPage("../pages/social/ArchivePage");
 const AdminReportListPage = lazyPage("../pages/admin/AdminReportListPage");
 const AdminReportDetailPage = lazyPage("../pages/admin/AdminReportDetailPage");
+const OwnerViewPage = lazyPage("../pages/admin/OwnerViewPage");
+const SupportRequestsPage = lazyPage("../pages/admin/SupportRequestsPage");
+const DiscoverBoostsPage = lazyPage("../pages/admin/DiscoverBoostsPage");
+const DreamReviewPage = lazyPage("../pages/admin/DreamReviewPage");
+const BuySellRulesPage = lazyPage("../pages/admin/BuySellRulesPage");
+const ChildSafetyPage = lazyPage("../pages/admin/ChildSafetyPage");
 const EntityDetailPage = lazyPage("../pages/social/EntityDetailPage");
 const WallExplorePage = lazyPage("../pages/social/WallExplorePage");
 const WallSearchPage = lazyPage("../pages/social/WallSearchPage");
@@ -378,6 +384,12 @@ function AppRoutes() {
           <Route path="/admin/user-reports/:reportId" element={<AdminReportDetailPage type="user" />} />
           <Route path="/admin/post-reports" element={<AdminReportListPage type="post" />} />
           <Route path="/admin/post-reports/:reportId" element={<AdminReportDetailPage type="post" />} />
+          <Route path="/admin/owner-view" element={<OwnerViewPage />} />
+          <Route path="/admin/support-requests" element={<SupportRequestsPage />} />
+          <Route path="/admin/discover-boosts" element={<DiscoverBoostsPage />} />
+          <Route path="/admin/dream-review" element={<DreamReviewPage />} />
+          <Route path="/admin/buy-sell-rules" element={<BuySellRulesPage />} />
+          <Route path="/admin/child-safety" element={<ChildSafetyPage />} />
           <Route path="/admin/gifts" element={<GiftManagementPage />} />
         </Route>
       </Route>

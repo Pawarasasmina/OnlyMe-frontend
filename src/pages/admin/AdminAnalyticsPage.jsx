@@ -8,6 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { FiActivity, FiBarChart2, FiCalendar, FiDownload, FiEye, FiFileText, FiPieChart, FiRefreshCw, FiSearch, FiShield, FiTrendingUp, FiUsers } from "react-icons/fi";
 import Loader from "../../components/common/Loader";
+import { useAuth } from "../../hooks/useAuth";
 import { adminAnalyticsService } from "../../services/adminAnalyticsService";
 import { analyticsDubaiDate as localDate, analyticsRangeForPreset as rangeForPreset } from "../../utils/analyticsReportingRange";
 
@@ -151,7 +152,10 @@ export default function AdminAnalyticsPage() {
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState("");
   const preset = params.get("period") || "30d";
-  const tab = tabs.includes(params.get("tab")) ? params.get("tab") : "overview";
+  const { user } = useAuth();
+  const moderatorOnly = user?.adminRole === "MODERATOR";
+  const visibleTabs = moderatorOnly ? ["moderation"] : tabs;
+  const tab = visibleTabs.includes(params.get("tab")) ? params.get("tab") : visibleTabs[0];
   const page = Math.max(Number(params.get("page")) || 1, 1);
   const sort = params.get("sort") || "engagement";
   const customStart = params.get("start") || localDate(new Date(Date.now() - 29 * DAY));
@@ -214,11 +218,11 @@ export default function AdminAnalyticsPage() {
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
         <label className="text-xs font-bold uppercase text-slate-500">{__msg("admin.reportingPeriod")}<select className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold normal-case text-slate-700 outline-none focus:border-orange-400" onChange={(event) => setParam("period", event.target.value)} value={preset}>{presets.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
         {preset === "custom" ? <><label className="text-xs font-bold uppercase text-slate-500">{__msg("admin.start")}<input className="mt-1 rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-orange-400" onChange={(event) => setParam("start", event.target.value)} type="date" value={customStart} /></label><label className="text-xs font-bold uppercase text-slate-500">{__msg("admin.end")}<input className="mt-1 rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-orange-400" onChange={(event) => setParam("end", event.target.value)} type="date" value={customEnd} /></label></> : null}
-        <div className="flex gap-2"><button className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50" onClick={() => reportQuery.refetch()} type="button"><FiRefreshCw />{__msg("discover.refresh")}</button><button className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-3 py-2.5 text-sm font-bold text-white hover:bg-slate-800" onClick={() => exportReport("csv")} type="button"><FiDownload />{__msg("admin.csv")}</button><button className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50" onClick={() => exportReport("pdf")} type="button">{__msg("admin.pdf")}</button><button className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50" onClick={() => exportReport("json")} type="button">{__msg("admin.json")}</button></div>
+        <div className="flex gap-2"><button className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50" onClick={() => reportQuery.refetch()} type="button"><FiRefreshCw />{__msg("discover.refresh")}</button>{moderatorOnly ? null : <><button className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-3 py-2.5 text-sm font-bold text-white hover:bg-slate-800" onClick={() => exportReport("csv")} type="button"><FiDownload />{__msg("admin.csv")}</button><button className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50" onClick={() => exportReport("pdf")} type="button">{__msg("admin.pdf")}</button><button className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50" onClick={() => exportReport("json")} type="button">{__msg("admin.json")}</button></>}</div>
       </div>
     </div>
 
-    <div className="mt-5 flex gap-2 overflow-x-auto border-b border-slate-200 pb-2">{tabs.map((item) => <button className={`rounded-xl px-4 py-2 text-sm font-bold capitalize ${tab === item ? "bg-orange-50 text-orange-600" : "text-slate-500 hover:bg-white hover:text-slate-900"}`} key={item} onClick={() => setParam("tab", item)} type="button">{item}</button>)}</div>
+    <div className="mt-5 flex gap-2 overflow-x-auto border-b border-slate-200 pb-2">{visibleTabs.map((item) => <button className={`rounded-xl px-4 py-2 text-sm font-bold capitalize ${tab === item ? "bg-orange-50 text-orange-600" : "text-slate-500 hover:bg-white hover:text-slate-900"}`} key={item} onClick={() => setParam("tab", item)} type="button">{item}</button>)}</div>
 
     {reportQuery.isLoading ? <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{Array.from({ length: 8 }, (_, index) => <SkeletonCard key={index} />)}</div> : null}
     {reportQuery.isError ? <div className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{__msg("admin.unableToLoadAnalytics")} <button className="font-bold underline" onClick={() => reportQuery.refetch()} type="button">{__msg("activity.retry")}</button></div> : null}

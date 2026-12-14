@@ -2,9 +2,9 @@ import { localizedTuple as __uiTuple } from "../../i18n/runtime.js";
 /* i18n-source-migrated */
 import { msg as __msg, optionLabel } from "../../i18n/runtime.js";
 import { useLanguage as __useUiLanguage } from "../../hooks/useLanguage.js";
-import { useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { FiImage, FiX } from "react-icons/fi";
+import { useEffect, useState } from "react";
+import { supportService } from "../../services/launchOpsService";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import "./SupportPage.css";
 
 const helpSections = [
@@ -38,10 +38,10 @@ const termsSections = [
   ]]),
 ];
 
-function PageHeader({ title }) {
+function PageHeader({ title, onBack }) {
   __useUiLanguage();
   const navigate = useNavigate();
-  return <header className="support-page-header"><button aria-label={__msg("settings.backToSettings")} onClick={() => navigate("/settings")} type="button"><span aria-hidden="true" data-ui-directional="true">‹</span></button><h1>{title}</h1></header>;
+  return <header className="support-page-header"><button aria-label={onBack ? "Back to your requests" : __msg("settings.backToSettings")} onClick={() => (onBack ? onBack() : navigate("/settings"))} type="button"><span aria-hidden="true" data-ui-directional="true">‹</span></button><h1>{title}</h1></header>;
 }
 
 function TextSections({ sections }) {
@@ -49,34 +49,106 @@ function TextSections({ sections }) {
   return <div className="support-text-sections">{sections.map(([heading, items]) => <section key={heading}><h2>{heading}</h2><div>{items.map(([title, copy]) => <article key={title}>{title ? <h3>{title}</h3> : null}<p>{copy}</p></article>)}</div></section>)}</div>;
 }
 
+// A16: the user's own requests. The list sits under the new-request form; opening one
+// (from the list or from a reply notification ?ticket=<id>) shows only that conversation.
+const SUPPORT_STATUS_TEXT = { NEW: "Open", WAITING: "We replied", SOLVED: "Solved" };
+const prettyTopic = (value = "") => value.replaceAll("_", " ").toLowerCase().replace(/^./, (c) => c.toUpperCase());
+const shortDate = (value) => new Date(value).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+
+function SupportTicketList({ tickets, onOpen }) {
+  if (!tickets.length) return null;
+  return <section className="support-tickets">
+    <h2>Your requests</h2>
+    {tickets.map((ticket) => {
+      const last = ticket.messages[ticket.messages.length - 1];
+      return <button className="support-ticket-row" key={ticket.id} onClick={() => onOpen(ticket.id)} type="button">
+        <span className="support-ticket-row-main"><b>{optionLabel(prettyTopic(ticket.category))}</b><small dir="auto">{last?.from === "ADMIN" ? "Support: " : "You: "}{last?.text}</small></span>
+        <span className={`support-ticket-status is-${ticket.status.toLowerCase()}`}>{SUPPORT_STATUS_TEXT[ticket.status] || ticket.status}</span>
+      </button>;
+    })}
+  </section>;
+}
+
+function SupportTicketThread({ ticket, onBack, onChanged }) {
+  const [text, setText] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState(""), [sent, setSent] = useState(false);
+  const send = async (event) => {
+    event.preventDefault();
+    if (!text.trim() || busy) return;
+    setBusy(true); setError(""); setSent(false);
+    try { await supportService.reply(ticket.id, text.trim()); setText(""); setSent(true); await onChanged(); }
+    catch (requestError) { setError(requestError?.response?.data?.message || "Could not send. Please try again."); }
+    finally { setBusy(false); }
+  };
+  return <section className="support-thread">
+    <button className="support-thread-back" onClick={onBack} type="button">‹ Back</button>
+    <div className="support-thread-head"><b>{optionLabel(prettyTopic(ticket.category))}</b><span className={`support-ticket-status is-${ticket.status.toLowerCase()}`}>{SUPPORT_STATUS_TEXT[ticket.status] || ticket.status}</span></div>
+    <div className="support-thread-messages">{ticket.messages.map((message) => <div className={`support-thread-message ${message.from === "ADMIN" ? "is-admin" : "is-user"}`} key={message.id}>
+      <small>{message.from === "ADMIN" ? "@seen support" : "You"} · {shortDate(message.createdAt)}</small>
+      <p dir="auto">{message.text}</p>
+    </div>)}</div>
+    <form className="support-report-form" onSubmit={send}>
+      <textarea aria-label="Reply to support" maxLength={4000} onChange={(event) => { setText(event.target.value); setSent(false); }} placeholder={ticket.status === "SOLVED" ? "Still need help? Write here and we'll reopen it" : "Write your reply"} rows={4} value={text} />
+      <button className="support-report-send" disabled={busy || !text.trim()} type="submit">{ticket.status === "SOLVED" ? "Reopen and send" : "Send reply"}</button>
+      {sent ? <p className="support-report-sent" role="status">Sent. We'll reply here and in your notifications.</p> : null}
+      {error ? <p className="support-report-sent" role="alert">{error}</p> : null}
+    </form>
+  </section>;
+}
+
 function ReportPage() {
   __useUiLanguage();
-  const inputRef = useRef(null);
   const [category, setCategory] = useState("");
   const [details, setDetails] = useState("");
-  const [screenshot, setScreenshot] = useState(null);
   const [sent, setSent] = useState(false);
-  const categories = ["Bug", "Payments", "Safety", "Account", "Idea"];
-  const send = (event) => {
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [tickets, setTickets] = useState([]);
+  const [params, setParams] = useSearchParams();
+  const openId = params.get("ticket") || "";
+  const openTicket = tickets.find((ticket) => ticket.id === openId) || null;
+  // Opening a request adds a history entry; closing it replaces it, so "back" from the conversation
+  // lands on the requests list (not Settings), and back from the list goes to Settings as before.
+  const navigate = useNavigate();
+  // Opened from the list on this page → back returns to the list.
+  // Opened from somewhere else (Activity notification) → back returns there.
+  const [openedFromList, setOpenedFromList] = useState(false);
+  const showTicket = (id) => { if (id) setOpenedFromList(true); setParams(id ? { ticket: id } : {}, { replace: !id }); window.scrollTo({ top: 0 }); };
+  const leaveTicket = () => { if (!openedFromList && window.history.state?.idx > 0) navigate(-1); else showTicket(""); };
+  // A16: requests go to the admin support inbox; replies arrive in notifications and below.
+  const categories = ["Bug", "Coins not received", "Payout question", "Hacked account", "Data request", "Safety", "Idea"];
+  const [loaded, setLoaded] = useState(false);
+  const loadTickets = () => supportService.myTickets().then((response) => setTickets(response.data.data.tickets || [])).catch(() => {}).finally(() => setLoaded(true));
+  useEffect(() => { void loadTickets(); }, []);
+  const send = async (event) => {
     event.preventDefault();
-    if (!details.trim()) return;
-    const subject = encodeURIComponent(__msg("settings.seenProblemReportValue0", { value0: category }));
-    const body = encodeURIComponent(`${details.trim()}${screenshot ? __msg("settings.screenshotSelectedValue0", { value0: screenshot.name }) : ""}`);
-    window.location.href = `mailto:hello@atseen.com?subject=${subject}&body=${body}`;
-    setSent(true);
+    if (!details.trim() || busy) return;
+    setBusy(true); setError("");
+    try {
+      await supportService.create({ category: category || "Bug", text: details.trim() });
+      setSent(true); setDetails(""); setCategory("");
+      void loadTickets();
+    } catch (requestError) { setError(requestError?.response?.data?.message || "Could not send. Please try again."); } finally { setBusy(false); }
   };
+  if (openId && !loaded) return <>
+    <PageHeader onBack={leaveTicket} title="Your request" />
+    <p className="support-report-sent" role="status">Loading your request…</p>
+  </>;
+  if (openTicket) return <>
+    <PageHeader onBack={leaveTicket} title="Your request" />
+    <SupportTicketThread onBack={leaveTicket} onChanged={loadTickets} ticket={openTicket} />
+  </>;
   return <>
     <PageHeader title={__msg("settings.reportAProblem")} />
     <form className="support-report-form" onSubmit={send}>
       <p className="support-report-intro">{__msg("settings.tellUsWhatBrokeOrWhatFeelsWrongA")}</p>
       <div className="support-report-categories">{categories.map((item) => <button aria-pressed={category === item} key={item} onClick={() => setCategory(item)} type="button">{optionLabel(item)}</button>)}</div>
       <textarea aria-label={__msg("settings.whatHappened")} maxLength={2000} onChange={(event) => { setDetails(event.target.value); setSent(false); }} placeholder={__msg("settings.whatHappened")} required rows={5} value={details} />
-      <input accept="image/*" hidden onChange={(event) => setScreenshot(event.target.files?.[0] || null)} ref={inputRef} type="file" />
-      <div className="support-report-attachment"><button onClick={() => inputRef.current?.click()} type="button"><FiImage />{__msg("settings.attachAScreenshot")}</button>{screenshot ? <span className="support-report-filename"><span dir="auto">{screenshot.name}</span><button aria-label={__msg("settings.removeScreenshot")} onClick={() => setScreenshot(null)} type="button"><FiX /></button></span> : null}</div>
-      <button className="support-report-send" type="submit">{__msg("fanWeb.send")}</button>
-      {sent ? <p className="support-report-sent" role="status">{__msg("settings.yourEmailAppHasBeenOpenedWithTheReport")}</p> : null}
+      <button className="support-report-send" disabled={busy} type="submit">{__msg("fanWeb.send")}</button>
+      {sent ? <p className="support-report-sent" role="status">Thanks, we got it. We usually reply within 24 hours. You'll see our reply in your notifications.</p> : null}
+      {error ? <p className="support-report-sent" role="alert">{error}</p> : null}
       <p className="support-report-note">{__msg("settings.badContentReportItFasterViaRightOnThe")}</p>
     </form>
+    <SupportTicketList onOpen={showTicket} tickets={tickets} />
   </>;
 }
 
