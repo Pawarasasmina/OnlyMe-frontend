@@ -4,7 +4,7 @@ import { msg as __msg, optionLabel } from "../../i18n/runtime.js";
 import { useLanguage as __useUiLanguage } from "../../hooks/useLanguage.js";
 import { useEffect, useState } from "react";
 import { supportService } from "../../services/launchOpsService";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import "./SupportPage.css";
 
 const helpSections = [
@@ -49,6 +49,49 @@ function TextSections({ sections }) {
   return <div className="support-text-sections">{sections.map(([heading, items]) => <section key={heading}><h2>{heading}</h2><div>{items.map(([title, copy]) => <article key={title}>{title ? <h3>{title}</h3> : null}<p>{copy}</p></article>)}</div></section>)}</div>;
 }
 
+// A16: the user's own requests — status, the full conversation with support, and a reply box.
+const SUPPORT_STATUS_TEXT = { NEW: "Open — we'll reply soon", WAITING: "We replied — waiting for you", SOLVED: "Solved" };
+const prettyTopic = (value = "") => value.replaceAll("_", " ").toLowerCase().replace(/^./, (c) => c.toUpperCase());
+
+function MySupportRequests({ tickets, onChanged }) {
+  const [params] = useSearchParams();
+  const [openId, setOpenId] = useState(params.get("ticket") || "");
+  const [drafts, setDrafts] = useState({});
+  const [busyId, setBusyId] = useState("");
+  const [errors, setErrors] = useState({});
+  useEffect(() => { const id = params.get("ticket"); if (id) { setOpenId(id); setTimeout(() => document.getElementById(`support-ticket-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 150); } }, [params, tickets.length]);
+  if (!tickets.length) return null;
+  const send = async (ticket) => {
+    const text = (drafts[ticket.id] || "").trim();
+    if (!text || busyId) return;
+    setBusyId(ticket.id); setErrors({ ...errors, [ticket.id]: "" });
+    try { await supportService.reply(ticket.id, text); setDrafts({ ...drafts, [ticket.id]: "" }); await onChanged(); }
+    catch (error) { setErrors({ ...errors, [ticket.id]: error?.response?.data?.message || "Could not send. Please try again." }); }
+    finally { setBusyId(""); }
+  };
+  return <section className="support-report-note" style={{ marginTop: 16 }}>
+    <b>Your requests</b>
+    {tickets.map((ticket) => {
+      const open = openId === ticket.id;
+      return <div id={`support-ticket-${ticket.id}`} key={ticket.id} style={{ marginTop: 10, border: "1px solid rgba(127,127,127,.25)", borderRadius: 12, padding: 10 }}>
+        <button onClick={() => setOpenId(open ? "" : ticket.id)} style={{ display: "flex", width: "100%", justifyContent: "space-between", gap: 8, textAlign: "start" }} type="button">
+          <span><b>{optionLabel(prettyTopic(ticket.category))}</b><small style={{ display: "block", opacity: 0.7 }}>{new Date(ticket.createdAt).toLocaleDateString()} · {SUPPORT_STATUS_TEXT[ticket.status] || ticket.status}</small></span>
+          <span aria-hidden="true">{open ? "▴" : "▾"}</span>
+        </button>
+        {open ? <div style={{ marginTop: 8 }}>
+          {ticket.messages.map((message) => <div key={message.id} style={{ margin: "6px 0", padding: 8, borderRadius: 10, background: message.from === "ADMIN" ? "rgba(255,140,0,.10)" : "rgba(127,127,127,.10)" }}>
+            <small style={{ opacity: 0.7 }}>{message.from === "ADMIN" ? "@seen support" : "You"} · {new Date(message.createdAt).toLocaleString()}</small>
+            <p dir="auto" style={{ whiteSpace: "pre-wrap", marginTop: 2 }}>{message.text}</p>
+          </div>)}
+          <textarea aria-label="Reply to support" maxLength={4000} onChange={(event) => setDrafts({ ...drafts, [ticket.id]: event.target.value })} placeholder={ticket.status === "SOLVED" ? "Still need help? Write here to reopen" : "Write a reply"} rows={3} style={{ width: "100%", marginTop: 6 }} value={drafts[ticket.id] || ""} />
+          <button disabled={busyId === ticket.id || !(drafts[ticket.id] || "").trim()} onClick={() => send(ticket)} style={{ marginTop: 6 }} type="button">{ticket.status === "SOLVED" ? "Reopen and send" : "Send reply"}</button>
+          {errors[ticket.id] ? <p role="alert">{errors[ticket.id]}</p> : null}
+        </div> : null}
+      </div>;
+    })}
+  </section>;
+}
+
 function ReportPage() {
   __useUiLanguage();
   const [category, setCategory] = useState("");
@@ -81,7 +124,7 @@ function ReportPage() {
       {sent ? <p className="support-report-sent" role="status">Thanks, we got it. We usually reply within 24 hours. You'll see our reply in your notifications.</p> : null}
       {error ? <p className="support-report-sent" role="alert">{error}</p> : null}
       <p className="support-report-note">{__msg("settings.badContentReportItFasterViaRightOnThe")}</p>
-      {tickets.length ? <div className="support-report-note"><b>Your requests</b>{tickets.slice(0, 5).map((ticket) => <div key={ticket.id} style={{ marginTop: 8 }}><span>{optionLabel(ticket.category.replaceAll("_", " ").toLowerCase().replace(/^./, (c) => c.toUpperCase()))} · {ticket.status === "SOLVED" ? "Solved" : ticket.status === "WAITING" ? "We replied" : "Open"}</span>{ticket.messages.filter((m) => m.from === "ADMIN").slice(-1).map((m) => <p dir="auto" key={m.id} style={{ marginTop: 4, whiteSpace: "pre-wrap" }}>{m.text}</p>)}</div>)}</div> : null}
+      <MySupportRequests onChanged={loadTickets} tickets={tickets} />
     </form>
   </>;
 }

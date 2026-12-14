@@ -8,6 +8,7 @@ export const launchOpsService = {
   replySupportTicket: (id, payload) => api.post(`/admin/support-tickets/${id}/reply`, payload),
   setSupportTicketStatus: (id, status) => api.post(`/admin/support-tickets/${id}/status`, { status }),
   boosts: (params = {}) => api.get("/admin/discover-boosts", { params }),
+  searchBoostTargets: (type, q) => api.get("/admin/discover-boosts/search", { params: { type, q } }),
   createBoost: (payload) => api.post("/admin/discover-boosts", payload),
   endBoost: (id, reason) => api.post(`/admin/discover-boosts/${id}/end`, { reason }),
   dreams: (params = {}) => api.get("/admin/dreams/review", { params }),

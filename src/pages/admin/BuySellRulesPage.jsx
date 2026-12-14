@@ -6,13 +6,14 @@ import { launchOpsService as service } from "../../services/launchOpsService";
 const nice = (value = "") => value.replaceAll("_", " ").toLowerCase().replace(/^./, (c) => c.toUpperCase());
 
 export default function BuySellRulesPage() {
-  const [form, setForm] = useState(null), [prohibited, setProhibited] = useState({});
+  const [form, setForm] = useState(null), [prohibited, setProhibited] = useState({}), [defaults, setDefaults] = useState({});
   const [error, setError] = useState(""), [notice, setNotice] = useState(""), [busy, setBusy] = useState(false);
-  const apply = (data) => { setForm({ ...data.rules, extraKeywords: (data.rules.extraKeywords || []).join("\n") }); setProhibited(data.prohibited || {}); };
+  const toText = (lists = {}) => Object.fromEntries(Object.entries(lists).map(([key, words]) => [key, (words || []).join("\n")]));
+  const apply = (data) => { setForm({ ...data.rules, extraKeywords: (data.rules.extraKeywords || []).join("\n") }); setProhibited(toText(data.prohibited)); setDefaults(data.defaults || {}); };
   useEffect(() => { service.buySellRules().then((r) => apply(r.data.data)).catch((e) => setError(e.response?.data?.message || "Could not load the rules.")); }, []);
   const save = async (event) => {
     event.preventDefault(); setBusy(true);
-    try { setError(""); apply((await service.saveBuySellRules({ ...form, extraKeywords: form.extraKeywords })).data.data); setNotice("Saved. New and edited Buy & Sell notes use these rules now."); } catch (e) { setError(e.response?.data?.message || e.message); } finally { setBusy(false); }
+    try { setError(""); apply((await service.saveBuySellRules({ ...form, extraKeywords: form.extraKeywords, categories: Object.fromEntries(Object.entries(prohibited).map(([key, text]) => [key, text.split(/[\n,]/)])) })).data.data); setNotice("Saved. New and edited Buy & Sell notes use these rules now."); } catch (e) { setError(e.response?.data?.message || e.message); } finally { setBusy(false); }
   };
   if (!form) return <p className="text-sm text-slate-500">{error || "Loading…"}</p>;
   return <div className="space-y-5">
@@ -25,6 +26,7 @@ export default function BuySellRulesPage() {
       <label className="text-xs font-bold uppercase text-slate-500 md:col-span-3">Extra words to hold (one per line)<textarea className="mt-1 w-full rounded-xl border p-3 text-sm normal-case" rows={5} value={form.extraKeywords} onChange={(e) => setForm({ ...form, extraKeywords: e.target.value })} /></label>
       <button className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white disabled:opacity-50 md:col-span-3 md:justify-self-start" disabled={busy} type="submit">Save rules</button>
     </form>
-    <section className="rounded-2xl border bg-white p-5"><h2 className="font-black">Built-in prohibited items</h2><p className="mt-1 text-sm text-slate-500">Always checked (whole words, any case).</p><div className="mt-4 grid gap-3 md:grid-cols-2">{Object.entries(prohibited).map(([key, words]) => <div className="rounded-xl bg-slate-50 p-3" key={key}><p className="text-sm font-bold">{nice(key)}</p><p className="mt-1 text-xs text-slate-500">{words.join(", ")}</p></div>)}</div></section>
+    <section className="rounded-2xl border bg-white p-5" data-admin-action><div className="flex flex-wrap items-end justify-between gap-2"><div><h2 className="font-black">Prohibited items by category</h2><p className="mt-1 text-sm text-slate-500">One word or phrase per line (whole words, any case). Clear a box to switch that category off. Press “Save rules” above to apply.</p></div></div>
+      <div className="mt-4 grid gap-3 md:grid-cols-2">{Object.entries(prohibited).map(([key, text]) => <label className="rounded-xl bg-slate-50 p-3" key={key}><span className="flex items-center justify-between gap-2 text-sm font-bold">{nice(key)}<button className="text-xs font-bold text-orange-600" onClick={() => setProhibited({ ...prohibited, [key]: (defaults[key] || []).join("\n") })} type="button">Reset to default</button></span><textarea className="mt-2 w-full rounded-lg border p-2 text-xs" rows={5} value={text} onChange={(e) => setProhibited({ ...prohibited, [key]: e.target.value })} /><small className="text-slate-400">{text.split(/[\n,]/).filter((w) => w.trim()).length} words</small></label>)}</div></section>
   </div>;
 }
