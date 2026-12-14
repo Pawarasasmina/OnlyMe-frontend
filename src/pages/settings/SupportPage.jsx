@@ -38,10 +38,10 @@ const termsSections = [
   ]]),
 ];
 
-function PageHeader({ title }) {
+function PageHeader({ title, onBack }) {
   __useUiLanguage();
   const navigate = useNavigate();
-  return <header className="support-page-header"><button aria-label={__msg("settings.backToSettings")} onClick={() => navigate("/settings")} type="button"><span aria-hidden="true" data-ui-directional="true">‹</span></button><h1>{title}</h1></header>;
+  return <header className="support-page-header"><button aria-label={onBack ? "Back to your requests" : __msg("settings.backToSettings")} onClick={() => (onBack ? onBack() : navigate("/settings"))} type="button"><span aria-hidden="true" data-ui-directional="true">‹</span></button><h1>{title}</h1></header>;
 }
 
 function TextSections({ sections }) {
@@ -106,10 +106,13 @@ function ReportPage() {
   const [params, setParams] = useSearchParams();
   const openId = params.get("ticket") || "";
   const openTicket = tickets.find((ticket) => ticket.id === openId) || null;
-  const showTicket = (id) => { setParams(id ? { ticket: id } : {}); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  // Opening a request adds a history entry; closing it replaces it, so "back" from the conversation
+  // lands on the requests list (not Settings), and back from the list goes to Settings as before.
+  const showTicket = (id) => { setParams(id ? { ticket: id } : {}, { replace: !id }); window.scrollTo({ top: 0 }); };
   // A16: requests go to the admin support inbox; replies arrive in notifications and below.
   const categories = ["Bug", "Coins not received", "Payout question", "Hacked account", "Data request", "Safety", "Idea"];
-  const loadTickets = () => supportService.myTickets().then((response) => setTickets(response.data.data.tickets || [])).catch(() => {});
+  const [loaded, setLoaded] = useState(false);
+  const loadTickets = () => supportService.myTickets().then((response) => setTickets(response.data.data.tickets || [])).catch(() => {}).finally(() => setLoaded(true));
   useEffect(() => { void loadTickets(); }, []);
   const send = async (event) => {
     event.preventDefault();
@@ -121,8 +124,12 @@ function ReportPage() {
       void loadTickets();
     } catch (requestError) { setError(requestError?.response?.data?.message || "Could not send. Please try again."); } finally { setBusy(false); }
   };
+  if (openId && !loaded) return <>
+    <PageHeader onBack={() => showTicket("")} title="Your request" />
+    <p className="support-report-sent" role="status">Loading your request…</p>
+  </>;
   if (openTicket) return <>
-    <PageHeader title={__msg("settings.reportAProblem")} />
+    <PageHeader onBack={() => showTicket("")} title="Your request" />
     <SupportTicketThread onBack={() => showTicket("")} onChanged={loadTickets} ticket={openTicket} />
   </>;
   return <>
