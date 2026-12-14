@@ -49,6 +49,7 @@ const AdminDashboard = lazyPage("../pages/admin/AdminDashboard");
 const AdminStaffPage = lazyPage("../pages/admin/AdminStaffPage");
 const SafetyCenterPage = lazyPage("../pages/admin/SafetyCenterPage");
 const UsernameProtectionPage = lazyPage("../pages/admin/UsernameProtectionPage");
+const OffPlatformRulesPage = lazyPage("../pages/admin/OffPlatformRulesPage");
 const GovernancePage = lazyPage("../pages/admin/GovernancePage");
 const AdminAlertSettingsPage = lazyPage("../pages/admin/AdminAlertSettingsPage");
 const MonitoringPage = lazyPage("../pages/admin/MonitoringPage");
@@ -332,6 +333,7 @@ function AppRoutes() {
           <Route path="/admin/users/:userId" element={<AdminUserDetailPage />} />
           <Route path="/admin/safety" element={<SafetyCenterPage />} />
           <Route path="/admin/username-protection" element={<UsernameProtectionPage />} />
+          <Route path="/admin/payment-filter" element={<OffPlatformRulesPage />} />
           <Route path="/admin/governance" element={<GovernancePage />} />
           <Route path="/admin/alert-settings" element={<AdminAlertSettingsPage />} />
           <Route path="/admin/monitoring" element={<MonitoringPage />} />
