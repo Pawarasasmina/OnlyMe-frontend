@@ -37,3 +37,25 @@
 .support-report-send:active { transform:scale(.94);filter:brightness(1.08); }
 .support-report-note { margin-top:12px;color:rgba(255,255,255,.4);font-size:10px;line-height:normal;text-align:center; }
 .support-report-sent { margin-top:12px;color:#9ccbff;font-size:12px;text-align:center; }
+
+/* A16: the user's support requests and conversation */
+.support-tickets { margin-top:22px; }
+.support-tickets > h2 { margin:0 0 8px;color:rgba(255,255,255,.62);font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase; }
+.support-ticket-row { display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin-top:8px;border:1px solid rgba(255,255,255,.08);border-radius:13px;background:#12151b;padding:12px 14px;color:#fff;font-family:inherit;text-align:start;cursor:pointer; }
+.support-ticket-row-main { display:flex;min-width:0;flex-direction:column;gap:3px; }
+.support-ticket-row-main b { font-size:13.5px; }
+.support-ticket-row-main small { overflow:hidden;color:rgba(255,255,255,.5);font-size:12px;text-overflow:ellipsis;white-space:nowrap; }
+.support-ticket-status { flex-shrink:0;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700; }
+.support-ticket-status.is-new { background:rgba(255,255,255,.08);color:rgba(255,255,255,.7); }
+.support-ticket-status.is-waiting { background:rgba(156,203,255,.16);color:#9ccbff; }
+.support-ticket-status.is-solved { background:rgba(110,231,183,.14);color:#6ee7b7; }
+.support-thread { margin-top:14px; }
+.support-thread-back { color:#9ccbff;font-family:inherit;font-size:13px;font-weight:650;cursor:pointer; }
+.support-thread-head { display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;color:#fff;font-size:15px; }
+.support-thread-messages { display:flex;flex-direction:column;gap:8px;margin-top:12px; }
+.support-thread-message { max-width:88%;border-radius:13px;padding:10px 12px;color:#fff; }
+.support-thread-message.is-user { align-self:flex-end;background:#181d25; }
+.support-thread-message.is-admin { align-self:flex-start;background:rgba(156,203,255,.12); }
+.support-thread-message small { color:rgba(255,255,255,.45);font-size:11px; }
+.support-thread-message p { margin:3px 0 0;font-size:14px;line-height:1.5;white-space:pre-wrap; }
+.support-report-send:disabled { opacity:.5;cursor:default; }

@@ -49,46 +49,49 @@ function TextSections({ sections }) {
   return <div className="support-text-sections">{sections.map(([heading, items]) => <section key={heading}><h2>{heading}</h2><div>{items.map(([title, copy]) => <article key={title}>{title ? <h3>{title}</h3> : null}<p>{copy}</p></article>)}</div></section>)}</div>;
 }
 
-// A16: the user's own requests — status, the full conversation with support, and a reply box.
-const SUPPORT_STATUS_TEXT = { NEW: "Open — we'll reply soon", WAITING: "We replied — waiting for you", SOLVED: "Solved" };
+// A16: the user's own requests. The list sits under the new-request form; opening one
+// (from the list or from a reply notification ?ticket=<id>) shows only that conversation.
+const SUPPORT_STATUS_TEXT = { NEW: "Open", WAITING: "We replied", SOLVED: "Solved" };
 const prettyTopic = (value = "") => value.replaceAll("_", " ").toLowerCase().replace(/^./, (c) => c.toUpperCase());
+const shortDate = (value) => new Date(value).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 
-function MySupportRequests({ tickets, onChanged }) {
-  const [params] = useSearchParams();
-  const [openId, setOpenId] = useState(params.get("ticket") || "");
-  const [drafts, setDrafts] = useState({});
-  const [busyId, setBusyId] = useState("");
-  const [errors, setErrors] = useState({});
-  useEffect(() => { const id = params.get("ticket"); if (id) { setOpenId(id); setTimeout(() => document.getElementById(`support-ticket-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 150); } }, [params, tickets.length]);
+function SupportTicketList({ tickets, onOpen }) {
   if (!tickets.length) return null;
-  const send = async (ticket) => {
-    const text = (drafts[ticket.id] || "").trim();
-    if (!text || busyId) return;
-    setBusyId(ticket.id); setErrors({ ...errors, [ticket.id]: "" });
-    try { await supportService.reply(ticket.id, text); setDrafts({ ...drafts, [ticket.id]: "" }); await onChanged(); }
-    catch (error) { setErrors({ ...errors, [ticket.id]: error?.response?.data?.message || "Could not send. Please try again." }); }
-    finally { setBusyId(""); }
-  };
-  return <section className="support-report-note" style={{ marginTop: 16 }}>
-    <b>Your requests</b>
+  return <section className="support-tickets">
+    <h2>Your requests</h2>
     {tickets.map((ticket) => {
-      const open = openId === ticket.id;
-      return <div id={`support-ticket-${ticket.id}`} key={ticket.id} style={{ marginTop: 10, border: "1px solid rgba(127,127,127,.25)", borderRadius: 12, padding: 10 }}>
-        <button onClick={() => setOpenId(open ? "" : ticket.id)} style={{ display: "flex", width: "100%", justifyContent: "space-between", gap: 8, textAlign: "start" }} type="button">
-          <span><b>{optionLabel(prettyTopic(ticket.category))}</b><small style={{ display: "block", opacity: 0.7 }}>{new Date(ticket.createdAt).toLocaleDateString()} · {SUPPORT_STATUS_TEXT[ticket.status] || ticket.status}</small></span>
-          <span aria-hidden="true">{open ? "▴" : "▾"}</span>
-        </button>
-        {open ? <div style={{ marginTop: 8 }}>
-          {ticket.messages.map((message) => <div key={message.id} style={{ margin: "6px 0", padding: 8, borderRadius: 10, background: message.from === "ADMIN" ? "rgba(255,140,0,.10)" : "rgba(127,127,127,.10)" }}>
-            <small style={{ opacity: 0.7 }}>{message.from === "ADMIN" ? "@seen support" : "You"} · {new Date(message.createdAt).toLocaleString()}</small>
-            <p dir="auto" style={{ whiteSpace: "pre-wrap", marginTop: 2 }}>{message.text}</p>
-          </div>)}
-          <textarea aria-label="Reply to support" maxLength={4000} onChange={(event) => setDrafts({ ...drafts, [ticket.id]: event.target.value })} placeholder={ticket.status === "SOLVED" ? "Still need help? Write here to reopen" : "Write a reply"} rows={3} style={{ width: "100%", marginTop: 6 }} value={drafts[ticket.id] || ""} />
-          <button disabled={busyId === ticket.id || !(drafts[ticket.id] || "").trim()} onClick={() => send(ticket)} style={{ marginTop: 6 }} type="button">{ticket.status === "SOLVED" ? "Reopen and send" : "Send reply"}</button>
-          {errors[ticket.id] ? <p role="alert">{errors[ticket.id]}</p> : null}
-        </div> : null}
-      </div>;
+      const last = ticket.messages[ticket.messages.length - 1];
+      return <button className="support-ticket-row" key={ticket.id} onClick={() => onOpen(ticket.id)} type="button">
+        <span className="support-ticket-row-main"><b>{optionLabel(prettyTopic(ticket.category))}</b><small dir="auto">{last?.from === "ADMIN" ? "Support: " : "You: "}{last?.text}</small></span>
+        <span className={`support-ticket-status is-${ticket.status.toLowerCase()}`}>{SUPPORT_STATUS_TEXT[ticket.status] || ticket.status}</span>
+      </button>;
     })}
+  </section>;
+}
+
+function SupportTicketThread({ ticket, onBack, onChanged }) {
+  const [text, setText] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState(""), [sent, setSent] = useState(false);
+  const send = async (event) => {
+    event.preventDefault();
+    if (!text.trim() || busy) return;
+    setBusy(true); setError(""); setSent(false);
+    try { await supportService.reply(ticket.id, text.trim()); setText(""); setSent(true); await onChanged(); }
+    catch (requestError) { setError(requestError?.response?.data?.message || "Could not send. Please try again."); }
+    finally { setBusy(false); }
+  };
+  return <section className="support-thread">
+    <button className="support-thread-back" onClick={onBack} type="button">‹ All requests</button>
+    <div className="support-thread-head"><b>{optionLabel(prettyTopic(ticket.category))}</b><span className={`support-ticket-status is-${ticket.status.toLowerCase()}`}>{SUPPORT_STATUS_TEXT[ticket.status] || ticket.status}</span></div>
+    <div className="support-thread-messages">{ticket.messages.map((message) => <div className={`support-thread-message ${message.from === "ADMIN" ? "is-admin" : "is-user"}`} key={message.id}>
+      <small>{message.from === "ADMIN" ? "@seen support" : "You"} · {shortDate(message.createdAt)}</small>
+      <p dir="auto">{message.text}</p>
+    </div>)}</div>
+    <form className="support-report-form" onSubmit={send}>
+      <textarea aria-label="Reply to support" maxLength={4000} onChange={(event) => { setText(event.target.value); setSent(false); }} placeholder={ticket.status === "SOLVED" ? "Still need help? Write here and we'll reopen it" : "Write your reply"} rows={4} value={text} />
+      <button className="support-report-send" disabled={busy || !text.trim()} type="submit">{ticket.status === "SOLVED" ? "Reopen and send" : "Send reply"}</button>
+      {sent ? <p className="support-report-sent" role="status">Sent. We'll reply here and in your notifications.</p> : null}
+      {error ? <p className="support-report-sent" role="alert">{error}</p> : null}
+    </form>
   </section>;
 }
 
@@ -100,6 +103,10 @@ function ReportPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [tickets, setTickets] = useState([]);
+  const [params, setParams] = useSearchParams();
+  const openId = params.get("ticket") || "";
+  const openTicket = tickets.find((ticket) => ticket.id === openId) || null;
+  const showTicket = (id) => { setParams(id ? { ticket: id } : {}); window.scrollTo({ top: 0, behavior: "smooth" }); };
   // A16: requests go to the admin support inbox; replies arrive in notifications and below.
   const categories = ["Bug", "Coins not received", "Payout question", "Hacked account", "Data request", "Safety", "Idea"];
   const loadTickets = () => supportService.myTickets().then((response) => setTickets(response.data.data.tickets || [])).catch(() => {});
@@ -114,6 +121,10 @@ function ReportPage() {
       void loadTickets();
     } catch (requestError) { setError(requestError?.response?.data?.message || "Could not send. Please try again."); } finally { setBusy(false); }
   };
+  if (openTicket) return <>
+    <PageHeader title={__msg("settings.reportAProblem")} />
+    <SupportTicketThread onBack={() => showTicket("")} onChanged={loadTickets} ticket={openTicket} />
+  </>;
   return <>
     <PageHeader title={__msg("settings.reportAProblem")} />
     <form className="support-report-form" onSubmit={send}>
@@ -124,8 +135,8 @@ function ReportPage() {
       {sent ? <p className="support-report-sent" role="status">Thanks, we got it. We usually reply within 24 hours. You'll see our reply in your notifications.</p> : null}
       {error ? <p className="support-report-sent" role="alert">{error}</p> : null}
       <p className="support-report-note">{__msg("settings.badContentReportItFasterViaRightOnThe")}</p>
-      <MySupportRequests onChanged={loadTickets} tickets={tickets} />
     </form>
+    <SupportTicketList onOpen={showTicket} tickets={tickets} />
   </>;
 }
 
