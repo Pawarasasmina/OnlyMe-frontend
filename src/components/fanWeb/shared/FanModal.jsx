@@ -1,14 +1,35 @@
 /* i18n-source-migrated */
 import { msg as __msg } from "../../../i18n/runtime.js";
 import { useLanguage as __useUiLanguage } from "../../../hooks/useLanguage.js";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FiX } from "react-icons/fi";
 
-function FanModal({ children, className = "", hideHeader = false, isOpen, onClose, overlayClassName = "", overlayStyle, portal = false, title }) {
+function FanModal({ children, className = "", hideHeader = false, isOpen, onClose, overlayClassName = "", overlayStyle, portal = false, scopeRef, title }) {
   __useUiLanguage();
   const titleId = useId();
   const dialogRef = useRef(null);
+  const [scopeStyle, setScopeStyle] = useState(undefined);
+  useLayoutEffect(() => {
+    if (!isOpen || !scopeRef) return undefined;
+    const section = scopeRef.current?.closest(".social-center-scroll") || scopeRef.current?.closest("main");
+    if (!section) return undefined;
+    const update = () => {
+      const bounds = section.getBoundingClientRect();
+      const top = Math.max(0, bounds.top);
+      setScopeStyle({ left: Math.max(0, bounds.left), top, right: "auto", bottom: "auto", width: Math.min(bounds.right, window.innerWidth) - Math.max(0, bounds.left), height: Math.max(0, Math.min(bounds.bottom, window.innerHeight) - top) });
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(section);
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, true);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update, true);
+    };
+  }, [isOpen, scopeRef]);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
@@ -68,7 +89,7 @@ function FanModal({ children, className = "", hideHeader = false, isOpen, onClos
       aria-labelledby={hideHeader ? undefined : titleId}
       aria-modal="true"
       className={`fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md ${overlayClassName}`}
-      style={overlayStyle}
+      style={{ ...scopeStyle, ...overlayStyle }}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
           onClose();

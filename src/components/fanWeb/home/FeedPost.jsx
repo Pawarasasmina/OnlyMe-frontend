@@ -1343,7 +1343,7 @@ function FeedPost({ post, profileMenu = false, profileNote = false, fullText = f
 
       {editOpen ? <PostComposer currentUser={creator} editPost={editingSnapshot} onEditClose={closeEditor} /> : null}
 
-      <FanModal isOpen={reportOpen} onClose={() => setReportOpen(false)} title={reportDone ? __msg("fanWeb.reportReceived") : __msg("fanWeb.reportPost")}>
+      <FanModal className="wall-report-sheet" overlayClassName="wall-report-overlay" scopeRef={articleRef} portal isOpen={reportOpen} onClose={() => setReportOpen(false)} title={reportDone ? __msg("fanWeb.reportReceived") : __msg("fanWeb.reportPost")}>
         {reportDone ? (
           <div className="text-center">
             <p className="text-sm leading-6 text-atseen-muted">{__msg("fanWeb.ourTeamReviewsEveryReportYouWillNotBe")}</p>
