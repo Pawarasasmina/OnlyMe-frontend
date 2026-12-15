@@ -26,8 +26,16 @@
 .admin-shell .admin-verification-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .admin-verification-filters > label:first-child, .admin-verification-filters > button:last-child { grid-column: 1 / -1; }
 .admin-user-identity .admin-table-value { max-width: 260px; }
+/* Opaque cells keep pinned columns and scrolling columns on the same surface. */
+@media (min-width: 768px) {
+  .admin-shell[data-admin-theme] .admin-data-table tbody tr { --admin-row-bg: var(--admin-surface); }
+  .admin-shell[data-admin-theme] .admin-data-table tbody tr:hover { --admin-row-bg: var(--admin-raised); }
+  .admin-shell[data-admin-theme] .admin-data-table tbody td { background: var(--admin-row-bg) !important; }
+  .admin-shell[data-admin-theme] .admin-data-table thead th { background: var(--admin-surface) !important; }
+}
 @media (min-width: 640px) { .admin-users-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 1280px) { .admin-users-toolbar { grid-template-columns: minmax(220px, 1fr) 200px auto auto; align-items: end; } }
+@media (min-width: 1280px) { .admin-users-toolbar { grid-template-columns: minmax(220px, 1fr) 180px 180px; align-items: end; } }
+@media (min-width: 1536px) { .admin-users-toolbar { grid-template-columns: minmax(180px, 1fr) 160px 170px auto auto; } }
 @media (min-width: 1280px) {
   .admin-shell .admin-verification-filters { grid-template-columns: minmax(200px, 1fr) repeat(4, minmax(140px, 180px)) auto; }
   .admin-verification-filters > label:first-child, .admin-verification-filters > button:last-child { grid-column: auto; }
@@ -41,7 +49,7 @@
   .admin-verification-summary > button { padding: 14px; }
   .admin-verification-summary > button > p:last-child { margin-top: 4px; font-size: 24px; }
   .admin-users-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 14px; }
-  .admin-users-filter-search, .admin-users-filter-role { grid-column: 1 / -1; }
+  .admin-users-filter-search, .admin-users-filter-role, .admin-users-filter-dataset { grid-column: 1 / -1; }
   .admin-users-filter-search > span { display: none; }
   .admin-shell .admin-users-dataset-select { display: inline-flex !important; }
   .admin-shell .admin-users-dataset-segments { display: none !important; }

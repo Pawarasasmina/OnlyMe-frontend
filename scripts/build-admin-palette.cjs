@@ -30,6 +30,12 @@ for (const token of [...tokens].sort()) {
   if (parts.includes('group-hover')) selector = '.admin-shell .group:hover .' + escape(token);
   for (const pseudo of parts.filter(p => p !== 'group-hover')) selector += pseudo === 'placeholder' ? '::placeholder' : ':' + pseudo;
   if (kind === 'divide') selector += ' > :not([hidden]) ~ :not([hidden])';
+  // Tailwind's via utility embeds its color directly in gradient-stops; a
+  // gradient-via variable alone does not replace the original white stop.
+  if (kind === 'via') {
+    css += `${selector} { --tw-gradient-stops: var(--tw-gradient-from), ${value}, var(--tw-gradient-to) !important; }\n`;
+    continue;
+  }
   const property = {bg:'background-color',text:'color',border:'border-color',divide:'border-color',ring:'--tw-ring-color',from:'--tw-gradient-from',via:'--tw-gradient-via',to:'--tw-gradient-to'}[kind];
   css += `${selector} { ${property}: ${value} !important; }\n`;
 }

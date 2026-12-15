@@ -63,3 +63,45 @@ test("mobile Users preserves row selection and the existing bulk controls", asyn
   await row.locator("summary").click();
   await expect(row.locator("dt").filter({ hasText: "Birth date / age" })).toBeVisible();
 });
+
+for (const width of [393, 1440, 1920]) {
+  test(`Users account status filter at ${width}px`, async ({ page }) => {
+    const statuses = [];
+    await page.route("**/admin/users?*", route => {
+      const url = new URL(route.request().url());
+      const status = url.searchParams.get("status");
+      statuses.push(status);
+      const data = adminReviewData(url.pathname, true);
+      return route.fulfill({ json: { data: { ...data, users: data.users.filter(user => !status || user.status === status) } } });
+    });
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/tests/fixtures/admin-theme.html?page=UserManagement");
+    const rows = page.getByRole("table").first().locator("tbody tr");
+    await expect(rows).toHaveCount(3);
+    const filter = page.getByRole("combobox", { name: "Filter users by account status", exact: true });
+    for (const [option, count] of [["Suspended", 1], ["Active", 2], ["All statuses", 3]]) {
+      await filter.click();
+      await page.getByRole("option", { name: option, exact: true }).click();
+      await expect(rows).toHaveCount(count);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    }
+    expect(statuses).toEqual(["suspended", "active"]);
+  });
+}
+
+test("Pinned and scrolling table columns share row colors in both themes", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 900 });
+  await page.goto("/tests/fixtures/admin-theme.html?page=UserManagement");
+  const row = page.getByRole("table").first().locator("tbody tr").first();
+  await expect(row).toBeVisible();
+  for (const theme of ["dark", "light"]) {
+    if (theme === "light") await page.getByRole("button", { name: "Switch to light theme" }).click();
+    await page.mouse.move(0, 0);
+    const colors = () => row.locator("td").evaluateAll(cells => cells.map(cell => getComputedStyle(cell).backgroundColor));
+    await expect.poll(async () => new Set(await colors()).size).toBe(1);
+    const normal = (await colors())[0];
+    await row.locator("td").nth(3).hover();
+    await expect.poll(async () => new Set(await colors()).size).toBe(1);
+    await expect.poll(async () => (await colors())[0]).not.toBe(normal);
+  }
+});

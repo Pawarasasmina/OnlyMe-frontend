@@ -115,6 +115,7 @@
 .admin-main :where(section, div).bg-slate-950.text-white :where(.text-white) { color: var(--admin-text) !important; }
 .admin-main :where(article, section)[class*="bg-white"] { box-shadow: 0 8px 28px #0000000c; }
 .admin-main > div > header { background-image: radial-gradient(ellipse at right top, color-mix(in srgb, var(--admin-accent) 17%, transparent), transparent 65%) !important; }
+.admin-shell[data-admin-theme] .admin-dashboard-hero { background: radial-gradient(ellipse at top right, var(--admin-mesh), transparent 65%), linear-gradient(135deg, var(--admin-surface), var(--admin-raised)), var(--admin-surface) !important; color: var(--admin-text); border-color: var(--admin-border); }
 .admin-shell .admin-theme-switch { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 42px; min-height: 42px; padding: 10px 14px; border: 1px solid var(--admin-border); border-radius: 14px; background: var(--admin-raised); color: var(--admin-accent); font-size: 12px; font-weight: 700; }
 .admin-shell .admin-theme-switch:hover { background: var(--admin-accent-soft); }
 /* Shared combobox: desktop popover and a compact iOS-style mobile sheet. */
@@ -264,7 +265,6 @@
 .admin-shell .bg-orange-50 { background-color: var(--admin-accent-soft) !important; }
 .admin-shell .bg-orange-500 { background-color: var(--admin-primary) !important; }
 .admin-shell .bg-orange-500\/15 { background-color: color-mix(in srgb, var(--admin-primary) 15%, transparent) !important; }
-.admin-shell .bg-orange-600 { background-color: var(--admin-primary) !important; }
 .admin-shell .bg-red-100 { background-color: var(--admin-danger-soft) !important; }
 .admin-shell .bg-red-400\/10 { background-color: color-mix(in srgb, var(--admin-danger) 10%, transparent) !important; }
 .admin-shell .bg-red-400\/15 { background-color: color-mix(in srgb, var(--admin-danger) 15%, transparent) !important; }
@@ -471,10 +471,8 @@
 .admin-shell .text-white\/65 { color: color-mix(in srgb, var(--admin-text) 65%, transparent) !important; }
 .admin-shell .text-white\/70 { color: color-mix(in srgb, var(--admin-text) 70%, transparent) !important; }
 .admin-shell .to-amber-300 { --tw-gradient-to: var(--admin-warning-soft) !important; }
-.admin-shell .to-emerald-50 { --tw-gradient-to: var(--admin-success-soft) !important; }
 .admin-shell .to-orange-50 { --tw-gradient-to: var(--admin-accent-soft) !important; }
-.admin-shell .to-orange-50\/70 { --tw-gradient-to: color-mix(in srgb, var(--admin-accent-soft) 70%, transparent) !important; }
-.admin-shell .via-white { --tw-gradient-via: var(--admin-surface) !important; }
+.admin-shell .via-white { --tw-gradient-stops: var(--tw-gradient-from), var(--admin-surface), var(--tw-gradient-to) !important; }
 .admin-shell :is(button, a, span).bg-slate-950.text-white { background-color: var(--admin-primary) !important; color: var(--admin-on-primary) !important; }
 .admin-shell .bg-orange-500.text-white { color: var(--admin-on-primary) !important; }
 .admin-shell :is(button, a, span).bg-slate-900.text-white { background-color: var(--admin-primary) !important; color: var(--admin-on-primary) !important; }
@@ -488,4 +486,3 @@
 .admin-shell .bg-red-500.text-white { color: var(--admin-on-primary) !important; }
 .admin-shell :is(button, a, span).bg-slate-400.text-white { background-color: var(--admin-primary) !important; color: var(--admin-on-primary) !important; }
 .admin-shell .bg-blue-700.text-white { color: var(--admin-on-primary) !important; }
-.admin-shell .bg-orange-600.text-white { color: var(--admin-on-primary) !important; }

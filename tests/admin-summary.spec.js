@@ -48,3 +48,34 @@ for (const name of ["AdminDashboard", "AdminReportListPage", "CreatorVerificatio
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }
+
+for (const width of [393, 1440]) {
+  test(`Report date order keeps urgent reports first at ${width}px`, async ({ page }) => {
+    const requests = [];
+    await page.route("**/admin/reports?*", route => {
+      const url = new URL(route.request().url());
+      requests.push(url.searchParams.get("sort"));
+      const data = adminReviewData(url.pathname, true);
+      const base = data.items[0];
+      const urgent = [
+        { ...base, id: "old", reason: "OLDER_URGENT", createdAt: "2026-01-01T00:00:00Z" },
+        { ...base, id: "new", reason: "NEWER_URGENT", createdAt: "2026-12-01T00:00:00Z" },
+      ];
+      if (url.searchParams.get("sort") === "newest") urgent.reverse();
+      return route.fulfill({ json: { data: { ...data, items: [...urgent, { ...data.items[1], reason: "STANDARD_CASE", createdAt: "2026-12-14T00:00:00Z" }] } } });
+    });
+    await page.setViewportSize({ width, height: 852 });
+    await page.goto("/tests/fixtures/admin-theme.html?page=SafetyCenterPage");
+    const rows = page.locator(".admin-safety-queue-list > button h3");
+    await expect(rows).toHaveText(["Older Urgent", "Newer Urgent", "Standard Case"]);
+    const order = page.getByRole("combobox", { name: "Report date order", exact: true });
+    await order.click();
+    await page.getByRole("option", { name: "Newest first", exact: true }).click();
+    await expect(rows).toHaveText(["Newer Urgent", "Older Urgent", "Standard Case"]);
+    await order.click();
+    await page.getByRole("option", { name: "Oldest first", exact: true }).click();
+    await expect(rows).toHaveText(["Older Urgent", "Newer Urgent", "Standard Case"]);
+    expect(requests).toEqual(["oldest", "newest", "oldest"]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+}

@@ -88,3 +88,33 @@ for (const width of [393, 1440]) for (const theme of ["dark", "light"]) {
     await page.screenshot({ path: `test-results/admin-limited-reach-input-${width}-${theme}.png`, animations: "disabled" });
   });
 }
+
+for (const width of [393, 1440]) for (const finance of [false, true]) {
+  test(`${finance ? "Finance" : "Main"} dashboard banner follows both themes at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(finance ? "/tests/fixtures/admin-theme.html" : "/tests/fixtures/admin-theme.html?page=AdminDashboard");
+    await expect(page.locator(".center-refresh-overlay")).toHaveCount(0);
+    const hero = page.locator(".admin-dashboard-hero");
+    await expect(hero).toBeVisible();
+    for (const theme of ["dark", "light"]) {
+      if (theme === "light") await page.getByRole("button", { name: "Switch to light theme" }).click();
+      await expect(page.locator(".admin-shell")).toHaveAttribute("data-admin-theme", theme);
+      const background = await hero.evaluate(el => ({ color: getComputedStyle(el).backgroundColor, image: getComputedStyle(el).backgroundImage }));
+      expect(background.color).toBe(theme === "dark" ? "rgb(16, 27, 46)" : "rgb(255, 255, 255)");
+      expect(background.image).toContain(theme === "dark" ? "rgb(16, 27, 46)" : "rgb(255, 255, 255)");
+      if (theme === "dark") expect(background.image).not.toContain("rgb(255, 255, 255)");
+      expect(await hero.locator("h1").evaluate(el => getComputedStyle(el).color)).toBe(theme === "dark" ? "rgb(237, 244, 255)" : "rgb(16, 35, 63)");
+      // Exercise the legacy gradient utility too, so palette regeneration cannot
+      // reintroduce an opaque white intermediate stop in dark mode.
+      const legacy = await page.evaluate(() => {
+        const panel = document.createElement("div");
+        panel.className = "bg-gradient-to-br from-white via-white to-orange-50";
+        document.querySelector(".admin-shell").append(panel);
+        const value = getComputedStyle(panel).backgroundImage;
+        panel.remove(); return value;
+      });
+      if (theme === "dark") expect(legacy).not.toContain("rgb(255, 255, 255)");
+      await page.screenshot({ path: `test-results/admin-dashboard-banner-${finance ? "finance" : "main"}-${width}-${theme}.png`, animations: "disabled" });
+    }
+  });
+}
