@@ -1,0 +1,56 @@
+.business-settings { --business-muted:#99a5b5; --business-line:#252c36; color:#f2f5fa; padding:24px 20px 100px; min-width:0; max-width:640px; margin:auto; color-scheme:dark; }
+.business-page-header { display:flex; align-items:center; gap:14px; }
+.business-page-header > a { display:grid; place-items:center; flex-shrink:0; width:40px; height:40px; border-radius:50%; background:#191e25; color:#eff5ff; }
+.business-settings h1 { margin:2px 0 0; font-size:24px; font-weight:750; line-height:1.25; letter-spacing:-.6px; }
+.business-eyebrow { margin:0; color:#9ccbff; font-size:10px; font-weight:700; letter-spacing:.12em; }
+.business-page-intro { margin:16px 0 24px; font-size:13px; color:var(--business-muted); line-height:1.65; }
+.business-panel { margin-bottom:24px; padding:20px; border:1px solid var(--business-line); border-radius:20px; background:radial-gradient(ellipse at top right,#15253c70,transparent 75%),#0e131b; }
+.business-section-title { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
+.business-section-icon { display:grid; place-items:center; width:38px; height:38px; flex-shrink:0; border:1px solid #2c3b50; border-radius:12px; background:#162336; color:#9ccbff; }
+.business-settings h2 { margin:0; font-size:17px; font-weight:700; letter-spacing:-.2px; }
+.business-section-title p { margin:3px 0 0; color:var(--business-muted); font-size:12px; line-height:1.5; }
+.business-panel > p { font-size:13px; line-height:1.65; }
+.business-status { display:inline-flex; width:fit-content; align-items:center; border:1px solid #334058; background:#1b293f; border-radius:20px; padding:5px 9px; color:#bbd7ff; font-size:11px!important; font-weight:650; line-height:1.3!important; white-space:nowrap; }
+.business-status[data-status="RESOLVED"], .business-status[data-status="APPROVED"], .business-status[data-status="COMPLETED"], .business-status[data-status="CONFIRMED"] { background:#142e28; border-color:#265246; color:#9ae2c2; }
+.business-status[data-status="DISPUTED"], .business-status[data-status="EXPIRED"], .business-status[data-status="REJECTED"] { background:#36212a; border-color:#56333f; color:#ffb4c5; }
+.business-status[data-status="PENDING"], .business-status[data-status="REQUESTED"], .business-status[data-status="CHANGES_REQUESTED"] { background:#30291b; border-color:#53452c; color:#f0d193; }
+.business-licence-form { display:grid; gap:16px; margin-top:20px; padding-top:20px; border-top:1px solid var(--business-line); }
+.business-settings label { display:block; color:#dce5f2; font-size:12px; font-weight:550; line-height:1.6; }
+.business-settings .business-field { display:block; width:100%; min-width:0; margin-top:7px; border:1px solid #303a49; border-radius:12px; background:#0a1019; color:#edf4ff; padding:12px; font-size:14px; font-weight:400; outline:none; }
+.business-settings .business-field:focus-visible { border-color:#9ccbff; box-shadow:0 0 0 3px #9ccbff20; }
+.business-settings input[type="file"] { padding:10px; font-size:12px; }
+.business-settings input::file-selector-button { border:0; padding:7px 9px; margin-right:10px; border-radius:7px; color:#cce3ff; background:#21324a; cursor:pointer; }
+.business-private-note { color:var(--business-muted); font-size:12px; line-height:1.7; }
+.business-button { display:inline-flex; align-items:center; justify-content:center; min-height:42px; padding:10px 15px; border:1px solid transparent; border-radius:12px; background:#9ccbff; color:#071523; font-size:13px; font-weight:700; cursor:pointer; transition:background .15s; }
+.business-button:hover { background:#b4d8ff; }
+.business-button:disabled { opacity:.45; cursor:not-allowed; }
+.business-button-secondary { border-color:#344154; background:#172234; color:#d2e5ff; }
+.business-button-secondary:hover { background:#233149; }
+.business-text-button { color:#a9cfff; font-size:12px; font-weight:600; padding:10px 0; text-align:start; }
+.business-settings :is(button,a):focus-visible { outline:2px solid #9ccbff; outline-offset:4px; }
+.business-bookings { margin-top:26px; }
+.business-booking-card { margin-top:14px; padding:18px; border:1px solid var(--business-line); border-radius:18px; background:#0e131b; }
+.business-booking-top { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px; flex-wrap:wrap; }
+.business-booking-card h3 { margin:0; font-size:16px; line-height:1.55; font-weight:650; letter-spacing:-.2px; overflow-wrap:anywhere; }
+.business-booking-facts { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:16px; margin:18px 0; }
+.business-booking-facts dt { display:flex; align-items:center; gap:5px; color:var(--business-muted); font-size:11px; margin-bottom:5px; }
+.business-booking-facts dd { color:#e8f1ff; font-size:13px; font-weight:600; margin:0; }
+.business-booking-facts dd span { display:block; margin-top:3px; color:var(--business-muted); font-size:12px; font-weight:400; }
+.business-booking-people { padding-top:14px; border-top:1px solid var(--business-line); display:grid; gap:7px; }
+.business-booking-people p { margin:0; display:flex; justify-content:space-between; gap:12px; font-size:12px; }
+.business-booking-people span { color:var(--business-muted); }
+.business-booking-people b { font-weight:500; overflow-wrap:anywhere; min-width:0; text-align:end; }
+.business-booking-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+.business-booking-actions .business-text-button { flex-basis:100%; }
+.business-resolution { display:flex; gap:10px; margin-top:16px; padding:13px; background:#182335; border:1px solid #29394f; border-radius:12px; }
+.business-resolution > svg { flex-shrink:0; margin-top:3px; color:#9ccbff; }
+.business-resolution h4 { font-size:12px; font-weight:650; color:#c3ddff; margin:0 0 5px; }
+.business-resolution p { margin:0; font-size:13px; color:#b1bfd2; line-height:1.65; overflow-wrap:anywhere; }
+.business-dispute-form { border-top:1px solid var(--business-line); margin-top:12px; padding-top:16px; }
+.business-dispute-form > p { font-size:12px; color:var(--business-muted); margin:8px 0 14px; }
+.business-error { color:#ffb4c5; font-size:13px; line-height:1.6; }
+.business-empty { padding:32px 20px; text-align:center; border:1px dashed #303b4c; background:#101721; border-radius:18px; }
+.business-empty > svg { margin:0 auto 12px; font-size:24px; color:#9ccbff; }
+.business-empty h3 { font-size:15px; font-weight:650; }
+.business-empty p { margin-top:8px; font-size:13px; color:var(--business-muted); line-height:1.7; }
+@media(max-width:480px) { .business-settings { padding:20px 14px 100px; } .business-settings h1 { font-size:21px; } .business-panel { padding:16px; } .business-booking-card { padding:16px; } }
