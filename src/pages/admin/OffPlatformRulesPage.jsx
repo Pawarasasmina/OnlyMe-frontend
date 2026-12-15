@@ -1,3 +1,4 @@
+import AdminSelect from "../../components/admin/AdminSelect";
 // B1: admin-managed blocklist for the off-platform payment filter.
 import { useCallback, useEffect, useState } from "react";
 import { FiAlertTriangle, FiPlus, FiSearch } from "react-icons/fi";
@@ -42,16 +43,16 @@ export default function OffPlatformRulesPage() {
     <section className="rounded-3xl border bg-white p-6" data-admin-action>
       <h2 className="flex items-center gap-2 font-black"><FiPlus /> Add a rule</h2>
       <form className="mt-4 grid gap-3 md:grid-cols-[160px_1fr_1fr_auto]" onSubmit={add}>
-        <select className="rounded-xl border p-2.5 text-sm" value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}>{Object.keys(KIND_HELP).map((kind) => <option key={kind} value={kind}>{kind}</option>)}</select>
-        <input className="rounded-xl border p-2.5 text-sm" placeholder={KIND_HELP[form.kind]} required minLength={2} maxLength={200} value={form.pattern} onChange={(e) => setForm({ ...form, pattern: e.target.value })} />
-        <input className="rounded-xl border p-2.5 text-sm" placeholder="Label (optional), e.g. Local payment app" maxLength={80} value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} />
+        <AdminSelect aria-label="Kind" className="rounded-xl border p-2.5 text-sm" value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}>{Object.keys(KIND_HELP).map((kind) => <option key={kind} value={kind}>{kind}</option>)}</AdminSelect>
+        <input aria-label={KIND_HELP[form.kind]} className="rounded-xl border p-2.5 text-sm" placeholder={KIND_HELP[form.kind]} required minLength={2} maxLength={200} value={form.pattern} onChange={(e) => setForm({ ...form, pattern: e.target.value })} />
+        <input aria-label="Label (optional), e.g. Local payment app" className="rounded-xl border p-2.5 text-sm" placeholder="Label (optional), e.g. Local payment app" maxLength={80} value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} />
         <button className="rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-bold text-white" type="submit">Add</button>
       </form>
     </section>
 
     <section className="rounded-3xl border bg-white p-6">
       <h2 className="flex items-center gap-2 font-black"><FiSearch /> Test a message</h2>
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row"><input className="flex-1 rounded-xl border p-2.5 text-sm" placeholder="Paste text to see whether the filter would flag it" value={testText} onChange={(e) => setTestText(e.target.value)} /><button className="rounded-xl border px-4 py-2.5 text-sm font-bold" onClick={test} type="button">Check</button></div>
+      <div className="mt-4 flex flex-col gap-3 sm:flex-row"><input aria-label="Paste text to see whether the filter would flag it" className="flex-1 rounded-xl border p-2.5 text-sm" placeholder="Paste text to see whether the filter would flag it" value={testText} onChange={(e) => setTestText(e.target.value)} /><button className="rounded-xl border px-4 py-2.5 text-sm font-bold" onClick={test} type="button">Check</button></div>
       {testResult && <p className={`mt-3 rounded-xl p-3 text-sm font-bold ${testResult.length ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-700"}`}>{testResult.length ? `Would be flagged: ${testResult.map((m) => `${m.label} (“${m.sample}”)`).join(", ")}` : "Would not be flagged."}</p>}
     </section>
 

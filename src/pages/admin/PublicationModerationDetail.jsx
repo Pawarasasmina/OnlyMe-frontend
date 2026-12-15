@@ -1,3 +1,4 @@
+import AdminModal from "../../components/admin/AdminModal";
 import { RecommendationExclusionButton } from "../../components/admin/RecommendationTools";
 import { enumLabel as __enumLabel } from "../../i18n/runtime.js";
 import { systemMessage as __systemMessage } from "../../i18n/runtime.js";
@@ -49,14 +50,14 @@ function PreviewBlock({ block }) {
 function ChapterViewer({ chapter, chapters, index, onClose, onSelect }) {
   __useUiLanguage();
   const blocks = [...(chapter.blocks || [])].sort((a, b) => Number(a.order || 0) - Number(b.order || 0));
-  return <div className="fixed inset-0 z-[80] overflow-y-auto bg-slate-950/90 p-3 backdrop-blur sm:p-8" role="dialog" aria-modal="true" aria-label={__msg("financial.preview", { value0: chapter.title })}>
+  return <AdminModal onClose={onClose} className="fixed inset-0 z-[80] overflow-y-auto bg-slate-950/90 p-3 backdrop-blur sm:p-8" role="dialog" aria-modal="true" aria-label={__msg("financial.preview", { value0: chapter.title })}>
     <article className="mx-auto min-h-full max-w-3xl overflow-hidden rounded-[28px] border border-white/10 bg-[#080c13] text-white shadow-2xl">
       <header className="sticky top-0 z-10 flex items-center gap-4 border-b border-white/10 bg-[#080c13]/95 p-4 backdrop-blur sm:p-6"><button aria-label={__msg("admin.closeChapterPreview")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/10" onClick={onClose} type="button"><FiArrowLeft data-ui-directional="true" /></button><div className="min-w-0 flex-1"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-sky-300">{__msg("admin.fanViewChapter")} {index + 1} {__msg("onboarding.of")} {chapters.length}</p><h2 className="truncate text-xl font-black">{chapter.title || __msg("profile.chapter_7c635d", { value0: index + 1 })}</h2></div><button aria-label={__msg("activity.close")} className="grid h-10 w-10 place-items-center rounded-full bg-white/10" onClick={onClose} type="button"><FiX /></button></header>
-      <div className="flex gap-1 px-6 pt-5">{chapters.map((item, itemIndex) => <button aria-label={__msg("admin.previewChapter", { value0: itemIndex + 1 })} className={`h-1 flex-1 rounded-full ${itemIndex === index ? "bg-sky-300" : "bg-white/15"}`} key={item.stableChapterId || itemIndex} onClick={() => onSelect(itemIndex)} type="button" />)}</div>
+      <div className="flex gap-1 px-6 pt-5">{chapters.map((item, itemIndex) => <button aria-label={__msg("admin.previewChapter", { value0: itemIndex + 1 })} aria-current={itemIndex === index ? "step" : undefined} className="flex min-w-0 flex-1 items-center rounded-full" key={item.stableChapterId || itemIndex} onClick={() => onSelect(itemIndex)} type="button"><span aria-hidden="true" className={`h-1 w-full rounded-full ${itemIndex === index ? "bg-sky-300" : "bg-white/15"}`} /></button>)}</div>
       <section className="space-y-5 p-5 sm:p-8">{blocks.length ? blocks.map((block, blockIndex) => <PreviewBlock block={block} key={block.id || blockIndex} />) : <div className="rounded-2xl border border-dashed border-white/15 py-16 text-center text-sm text-slate-400">{__msg("admin.thisChapterHasNoContent")}</div>}</section>
       <footer className="flex justify-end border-t border-white/10 p-5">{index + 1 < chapters.length ? <button className="rounded-xl bg-sky-300 px-5 py-3 text-sm font-black text-slate-950" onClick={() => onSelect(index + 1)} type="button">{__msg("publication.nextChapter")}</button> : <button className="rounded-xl bg-white/10 px-5 py-3 text-sm font-bold" onClick={onClose} type="button">{__msg("admin.backToPlanet")}</button>}</footer>
     </article>
-  </div>;
+  </AdminModal>;
 }
 
 function PlanetPreview({ publication, onOpenChapter }) {

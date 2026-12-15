@@ -1,3 +1,4 @@
+import AdminSelect from "../../components/admin/AdminSelect";
 // B23: Dreams are reviewed before gifts open. A report on a Dream pauses new gifts until a moderator decides.
 import { useCallback, useEffect, useState } from "react";
 import { getLocale as locale } from "../../i18n/runtime.js";
@@ -30,9 +31,9 @@ export default function DreamReviewPage() {
 
   return <div className="space-y-5">
     <header><p className="text-xs font-bold uppercase tracking-[0.16em] text-orange-500">Trust &amp; safety</p><h1 className="text-2xl font-black text-slate-950">Dream review</h1><p className="mt-1 text-sm text-slate-500">New or edited Dreams wait here before gifts open. A report pauses new gifts. Marking a Dream “came true” needs a photo. Gifts are voluntary appreciation, not a donation.</p></header>
-    <div className="grid gap-3 sm:grid-cols-2">{[["Waiting for review", data.counts?.pending], ["Gifts paused after a report", data.counts?.paused]].map(([text, value]) => <div className="rounded-2xl border bg-white p-4" key={text}><p className="text-xs font-bold uppercase text-slate-400">{text}</p><p className="mt-1 text-2xl font-black">{value ?? 0}</p></div>)}</div>
+    <div className="admin-metric-grid grid gap-3 sm:grid-cols-2">{[["Waiting for review", data.counts?.pending], ["Gifts paused after a report", data.counts?.paused]].map(([text, value]) => <div className="rounded-2xl border bg-white p-4" key={text}><p className="text-xs font-bold uppercase text-slate-400">{text}</p><p className="mt-1 text-2xl font-black">{value ?? 0}</p></div>)}</div>
     {(error || notice) && <div className={`rounded-2xl border p-4 text-sm font-bold ${error ? "border-red-200 bg-red-50 text-red-700" : "border-emerald-200 bg-emerald-50 text-emerald-700"}`}>{error || notice}</div>}
-    <select className="rounded-xl border px-3 py-2 text-sm" value={state} onChange={(e) => setState(e.target.value)}><option value="">To review (waiting + paused)</option><option value="APPROVED">Approved</option><option value="REJECTED">Needs changes</option><option value="ALL">All</option></select>
+    <AdminSelect aria-label="To review (waiting + paused)" className="rounded-xl border px-3 py-2 text-sm" value={state} onChange={(e) => setState(e.target.value)}><option value="">To review (waiting + paused)</option><option value="APPROVED">Approved</option><option value="REJECTED">Needs changes</option><option value="ALL">All</option></AdminSelect>
     {loading ? <p className="text-sm text-slate-500">Loading…</p> : !data.items.length ? <p className="rounded-2xl border bg-white p-5 text-sm text-slate-500">Nothing to review.</p> : <div className="grid gap-4 lg:grid-cols-2">{data.items.map((dream) => <article className="rounded-2xl border bg-white p-5" key={dream.id}>
       <div className="flex items-start justify-between gap-3"><div><p className="text-lg font-black">{dream.emoji} {dream.title}</p><p className="text-sm text-slate-500">{dream.creator?.name} · @{dream.creator?.username}</p></div><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${tone[dream.reviewStatus]}`}>{label[dream.reviewStatus]}</span></div>
       <p className="mt-3 whitespace-pre-wrap text-sm text-slate-700">{dream.reason}</p>

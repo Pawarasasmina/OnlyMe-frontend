@@ -1,3 +1,4 @@
+import AdminTable from "../../components/admin/AdminTable";
 /* i18n-source-migrated */
 import { msg as __msg } from "../../i18n/runtime.js";
 import { useLanguage as __useUiLanguage } from "../../hooks/useLanguage.js";
@@ -74,10 +75,10 @@ export default function FinancialAdminPage() {
     {packsQuery.data ? <section className="mt-6 rounded-3xl border bg-white p-6">{/* B11: coin packs are fixed in code — read-only */}
       <h2 className="font-black">Coin packs</h2>
       <p className="mt-1 text-sm text-slate-500">Fixed in code — a change needs a release. Pack bonus is web only and at most {packsQuery.data.maxPackBonusPercent}%. Web prices are before tax.</p>
-      <div className="mt-4 overflow-x-auto"><table className="w-full text-sm"><thead className="text-left text-xs uppercase text-slate-400"><tr><th className="py-2">Pack</th><th>Coins</th><th>Bonus</th><th>Price</th></tr></thead><tbody className="divide-y">
+      <div className="mt-4 overflow-x-auto"><AdminTable className="w-full text-sm"><thead className="text-left text-xs uppercase text-slate-400"><tr><th className="py-2">Pack</th><th>Coins</th><th>Bonus</th><th>Price</th></tr></thead><tbody className="divide-y">
         {packsQuery.data.web.map((pack) => <tr key={pack.id}><td className="py-2 font-bold">Web {pack.stars}</td><td>{pack.stars}</td><td>{pack.bonusStars ? `+${pack.bonusStars}` : "—"}</td><td>${pack.subtotalUsd.toFixed(2)} + tax</td></tr>)}
         {packsQuery.data.app.map((pack) => <tr key={pack.id}><td className="py-2 font-bold">App {pack.stars}</td><td>{pack.stars}</td><td>—</td><td>${pack.priceUsd.toFixed(2)} (store price)</td></tr>)}
-      </tbody></table></div>
+      </tbody></AdminTable></div>
     </section> : null}
   </div>;
 }

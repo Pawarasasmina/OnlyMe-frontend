@@ -45,10 +45,10 @@ export default function LimitedReachPage() {
 
     <section className="grid gap-4 rounded-3xl border bg-white p-6 md:grid-cols-2" data-admin-action>
       <div><h2 className="font-black">Limit an account</h2><GovernanceTargetPicker source="users" type="USER" value={userId} onChange={setUserId} /><button className="mt-3 rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40" disabled={!userId} onClick={() => limit("User", userId, "this account")} type="button">Limit reach</button></div>
-      <div><h2 className="font-black">Limit a Seen or World</h2><input className="mt-2 w-full rounded-xl border p-2.5 text-sm" placeholder="Paste the Seen/World link or ID" value={postLink} onChange={(e) => setPostLink(e.target.value)} /><button className="mt-3 rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40" disabled={!idFrom(postLink)} onClick={() => limit("Publication", idFrom(postLink), "this post")} type="button">Limit reach</button></div>
+      <div><h2 className="font-black">Limit a Seen or World</h2><input aria-label="Paste the Seen/World link or ID" className="mt-2 w-full rounded-xl border p-2.5 text-sm" placeholder="Paste the Seen/World link or ID" value={postLink} onChange={(e) => setPostLink(e.target.value)} /><button className="mt-3 rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40" disabled={!idFrom(postLink)} onClick={() => limit("Publication", idFrom(postLink), "this post")} type="button">Limit reach</button></div>
     </section>
 
-    <div className="flex gap-2">{[["NEW_CREATOR", "New creators awaiting approval"], ["MODERATOR", "Limited by moderators"]].map(([key, title]) => <button className={`rounded-xl px-4 py-2 text-sm font-bold ${tab === key ? "bg-slate-950 text-white" : "border bg-white"}`} key={key} onClick={() => setTab(key)} type="button">{title}</button>)}</div>
+    <div className="admin-segmented flex gap-2">{[["NEW_CREATOR", "New creators awaiting approval"], ["MODERATOR", "Limited by moderators"]].map(([key, title]) => <button aria-pressed={tab === key} className={`rounded-xl px-4 py-2 text-sm font-bold ${tab === key ? "bg-slate-950 text-white" : "border bg-white"}`} key={key} onClick={() => setTab(key)} type="button">{title}</button>)}</div>
 
     {loading ? <p className="text-sm text-slate-400">Loading…</p> : tab === "NEW_CREATOR" ? <section className="space-y-4">
       {creators.map(({ owner, rows }) => <div className="rounded-3xl border bg-white p-5" key={owner?._id || "unknown"}>
